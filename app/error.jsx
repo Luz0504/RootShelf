@@ -13,7 +13,7 @@ export default function Error({ error, reset }) {
       <p className="text-gray-600">Ocurrió un error inesperado al procesar la solicitud.</p>
       <button
         onClick={() => reset()}
-        className="px-5 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-sm font-semibold transition-colors cursor-pointer"
+        className="px-5 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
       >
         Intentar nuevamente
       </button>

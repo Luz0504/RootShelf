@@ -1,12 +1,27 @@
 import React from 'react';
 
-export function BurgerMenuIcon({ className = "w-6 h-6" }) {
+export function BurgerMenuIcon({ isOpen = false, className = "w-6 h-6" }) {
   return (
-    <img
-      src="/assets/Burger-menu.svg"
-      alt="Menú"
-      className={`object-contain select-none ${className}`}
-    />
+    <span
+      aria-hidden="true"
+      className={`relative inline-flex items-center justify-center select-none ${className}`}
+    >
+      <span
+        className={`absolute block h-[2px] w-[20px] rounded-full bg-current transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          isOpen ? 'translate-y-0 rotate-45' : '-translate-y-[6px] rotate-0'
+        }`}
+      />
+      <span
+        className={`absolute block h-[2px] w-[20px] rounded-full bg-current transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          isOpen ? 'opacity-0 scale-x-0' : 'opacity-100 scale-x-100'
+        }`}
+      />
+      <span
+        className={`absolute block h-[2px] w-[20px] rounded-full bg-current transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          isOpen ? 'translate-y-0 -rotate-45' : 'translate-y-[6px] rotate-0'
+        }`}
+      />
+    </span>
   );
 }
 
@@ -134,6 +149,23 @@ export function CheckIcon({ className = "w-5 h-5", ...props }) {
       {...props}
     >
       <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+export function BookmarkIcon({ className = "w-5 h-5", filled = false, ...props }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
+      className={className}
+      {...props}
+    >
+      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
     </svg>
   );
 }

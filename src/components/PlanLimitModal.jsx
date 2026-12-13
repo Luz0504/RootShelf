@@ -45,14 +45,14 @@ export function PlanLimitModal() {
       aria-labelledby="plan-limit-title"
     >
       <div
-        className="w-full max-w-lg bg-white border-2 border-[#134038] shadow-2xl p-6 md:p-8 space-y-6 relative"
+        className="w-full max-w-lg rounded-[10px] bg-white border-2 border-[#134038] shadow-2xl p-6 md:p-8 space-y-6 relative"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={closePlanLimitModal}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 font-bold text-lg p-1 cursor-pointer transition-colors"
+          className="absolute top-4 right-4 rounded-md text-gray-400 hover:text-gray-700 font-bold text-lg p-1 cursor-pointer transition-colors"
           title="Cerrar"
         >
           ✕
@@ -60,7 +60,7 @@ export function PlanLimitModal() {
 
         {/* Badge & Title */}
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[#A3195B]/10 text-[#A3195B] border-l-2 border-[#A3195B] text-xs font-bold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 bg-[#A3195B]/10 text-[#A3195B] border-l-2 border-[#A3195B] text-xs font-bold uppercase tracking-wider">
             <span>Límite del Plan {tierName} alcanzado</span>
           </div>
 
@@ -70,16 +70,16 @@ export function PlanLimitModal() {
         </div>
 
         {/* Usage bar */}
-        <div className="bg-[#EFEFEF] border border-gray-300 p-4 space-y-2">
+        <div className="rounded-lg bg-[#EFEFEF] border border-gray-300 p-4 space-y-2">
           <div className="flex justify-between items-center text-xs font-semibold text-gray-700">
             <span className="capitalize">{labels.plural} utilizadas</span>
             <span className="font-bold text-[#A3195B]">
               {currentCount} de {limit ?? '—'} permitidas
             </span>
           </div>
-          <div className="w-full h-2.5 bg-gray-300 overflow-hidden">
+          <div className="w-full h-2.5 rounded-md bg-gray-300 overflow-hidden">
             <div
-              className="h-full bg-[#A3195B] transition-all duration-300"
+              className="h-full rounded-md bg-[#A3195B] transition-all duration-300"
               style={{ width: '100%' }}
             />
           </div>
@@ -108,14 +108,14 @@ export function PlanLimitModal() {
           <button
             type="button"
             onClick={handleViewPlan}
-            className="flex-1 py-3 px-4 bg-[#134038] hover:bg-[#0e2f29] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer text-center"
+            className="flex-1 py-3 px-4 rounded-lg bg-[#134038] hover:bg-[#0e2f29] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer text-center"
           >
             {isPremium ? 'Ver Mi Plan y Consumo' : 'Descubrir RootShelf Premium'}
           </button>
           <button
             type="button"
             onClick={closePlanLimitModal}
-            className="py-3 px-5 bg-white border border-gray-300 hover:bg-gray-100 active:scale-[0.98] text-gray-800 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer text-center"
+            className="py-3 px-5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 active:scale-[0.98] text-gray-800 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer text-center"
           >
             Entendido
           </button>

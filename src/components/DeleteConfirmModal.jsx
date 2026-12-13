@@ -48,7 +48,7 @@ export function DeleteConfirmModal({
       aria-labelledby="delete-modal-title"
     >
       <div
-        className="bg-white max-w-md w-full border-2 border-[#A3195B] p-6 space-y-4 shadow-2xl"
+        className="bg-white max-w-md w-full rounded-[10px] border-2 border-[#A3195B] p-6 space-y-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-gray-200 pb-3">
@@ -64,7 +64,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={isDeleting}
             onClick={onCancel}
-            className="text-gray-400 hover:text-gray-800 disabled:opacity-40 font-bold text-lg leading-none cursor-pointer p-1"
+            className="rounded-md text-gray-400 hover:text-gray-800 disabled:opacity-40 font-bold text-lg leading-none cursor-pointer p-1"
             aria-label="Cerrar diálogo"
           >
             ✕
@@ -78,7 +78,7 @@ export function DeleteConfirmModal({
           </p>
 
           {resourceType === 'historia' && (
-            <div className="bg-gray-50 border-l-4 border-[#134038] p-3 text-xs text-gray-700 space-y-1">
+            <div className="rounded-lg bg-gray-50 border-l-4 border-[#134038] p-3 text-xs text-gray-700 space-y-1">
               {chapterCount > 0 ? (
                 <p>
                   Se eliminarán también sus{' '}
@@ -97,7 +97,7 @@ export function DeleteConfirmModal({
           )}
 
           {resourceType !== 'historia' && validLinkedStories.length > 0 && (
-            <div className="bg-amber-50 border-l-4 border-[#F9B233] p-3 text-xs text-gray-800 space-y-1.5">
+            <div className="rounded-lg bg-amber-50 border-l-4 border-[#F9B233] p-3 text-xs text-gray-800 space-y-1.5">
               {validLinkedStories.length > 1 ? (
                 <>
                   <p className="font-bold text-gray-900">
@@ -123,7 +123,7 @@ export function DeleteConfirmModal({
         </div>
 
         {error && (
-          <div className="bg-red-50 border-l-4 border-red-600 p-3 text-xs text-red-800 font-medium">
+          <div className="rounded-lg bg-red-50 border-l-4 border-red-600 p-3 text-xs text-red-800 font-medium">
             {error}
           </div>
         )}
@@ -133,7 +133,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={isDeleting}
             onClick={onCancel}
-            className="px-4 py-2 bg-white border border-gray-300 hover:bg-gray-100 disabled:opacity-50 text-gray-800 text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 disabled:opacity-50 text-gray-800 text-xs font-semibold uppercase tracking-wider cursor-pointer"
           >
             Cancelar
           </button>
@@ -141,7 +141,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={isDeleting}
             onClick={onConfirm}
-            className="px-4 py-2 bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
           >
             {isDeleting ? 'Eliminando...' : `Eliminar ${resourceType}`}
           </button>

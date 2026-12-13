@@ -41,7 +41,7 @@ export function ImagePickerBox({
       )}
       <div
         onClick={handleBoxClick}
-        className={`w-full aspect-[3/4] bg-[#9E9E9E] border-2 border-gray-400 flex flex-col items-center justify-center overflow-hidden relative ${
+        className={`w-full aspect-[3/4] rounded-[10px] bg-[#9E9E9E] border-2 border-gray-400 flex flex-col items-center justify-center overflow-hidden relative ${
           readOnly ? 'cursor-default' : 'hover:bg-[#8f8f8f] transition-colors cursor-pointer group'
         }`}
         title={readOnly ? label : `Hacer clic para seleccionar ${label.toLowerCase()} desde tu computadora`}

@@ -1,10 +1,19 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRootShelf } from '../context/RootShelfContext';
 import { ArrowBackIcon } from './Icons';
+
+export function getNextChapterNumber(chaptersList) {
+  if (!Array.isArray(chaptersList) || chaptersList.length === 0) return 1;
+  const maxNumber = chaptersList.reduce((max, ch, idx) => {
+    const parsed = Number(ch?.number ?? ch?.chapter_number ?? idx + 1);
+    return Number.isFinite(parsed) && parsed > max ? parsed : max;
+  }, 0);
+  return maxNumber + 1;
+}
 
 export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
   const router = useRouter();
@@ -28,6 +37,11 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
     return story.chapters?.find((ch) => String(ch.id) === String(chapterId)) || null;
   }, [story, chapterId]);
 
+  const nextChapterNumber = useMemo(
+    () => getNextChapterNumber(story?.chapters),
+    [story?.chapters]
+  );
+
   // Chapter state
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -36,20 +50,29 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
+  const initializedKeyRef = useRef(null);
 
-  // Initialize chapter data
+  // Initialize chapter data once per editor target so background updates or saves never overwrite inputs
   useEffect(() => {
-    if (mode === 'edit' && existingChapter) {
+    if (!story) return;
+
+    if (mode === 'edit') {
+      if (!existingChapter) return;
+      const initKey = `edit:${story.id}:${existingChapter.id}`;
+      if (initializedKeyRef.current === initKey) return;
+      initializedKeyRef.current = initKey;
       setTitle(existingChapter.title || '');
       setContent(existingChapter.content || '');
       setIsDirty(false);
-    } else if (mode === 'create' && story) {
-      const nextNum = (story.chapters?.length || 0) + 1;
-      setTitle(`Capítulo ${nextNum}`);
+    } else if (mode === 'create') {
+      const initKey = `create:${story.id}`;
+      if (initializedKeyRef.current === initKey) return;
+      initializedKeyRef.current = initKey;
+      setTitle(`Capítulo ${nextChapterNumber}`);
       setContent('');
       setIsDirty(false);
     }
-  }, [mode, existingChapter, story]);
+  }, [mode, existingChapter, story, nextChapterNumber]);
 
   // Track unsaved changes on window unload/refresh
   useEffect(() => {
@@ -69,8 +92,10 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
     setSaveError(null);
     setIsSaving(true);
 
-    const finalTitle = title.trim() || (mode === 'create' ? `Capítulo ${(story.chapters?.length || 0) + 1}` : 'Capítulo sin título');
     const existingChapters = story.chapters || [];
+    const createNumber = getNextChapterNumber(existingChapters);
+    const finalTitle =
+      title.trim() || (mode === 'create' ? `Capítulo ${createNumber}` : 'Capítulo sin título');
 
     let updatedChapters;
 
@@ -87,13 +112,12 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
         return ch;
       });
     } else {
-      // Create new chapter
-      const nextNum = existingChapters.length + 1;
-      const newId = `ch-${Date.now()}-${nextNum}`;
+      // Create new chapter with next sequential chapter number
+      const newId = `ch-${Date.now()}-${createNumber}`;
 
       const newChapter = {
         id: newId,
-        number: nextNum,
+        number: createNumber,
         title: finalTitle,
         content,
       };
@@ -172,7 +196,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
         <p className="text-gray-600">No se pudo encontrar la historia solicitada.</p>
         <Link
           href="/"
-          className="inline-block px-5 py-2.5 bg-[#134038] hover:bg-[#0e2c26] text-white text-sm font-semibold transition-colors"
+          className="inline-block px-5 py-2.5 rounded-lg bg-[#134038] hover:bg-[#0e2c26] text-white text-sm font-semibold transition-colors"
         >
           Volver a la Biblioteca
         </Link>
@@ -184,8 +208,8 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
 
   if (!isAuthenticated || !canEdit) {
     return (
-      <div className="w-full max-w-2xl mx-auto px-4 py-16 text-center space-y-4 bg-white border border-gray-300 my-8 p-8">
-        <div className="w-12 h-12 mx-auto bg-[#134038] text-white flex items-center justify-center font-bold text-xl">
+      <div className="w-full max-w-2xl mx-auto px-4 py-16 text-center space-y-4 rounded-[10px] bg-white border border-gray-300 my-8 p-8">
+        <div className="w-12 h-12 mx-auto rounded-lg bg-[#134038] text-white flex items-center justify-center font-bold text-xl">
           🔒
         </div>
         <h2 className="text-2xl font-bold text-gray-900">Acceso Restringido</h2>
@@ -199,14 +223,14 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
             <button
               type="button"
               onClick={() => setShowAuthPrompt(true)}
-              className="px-5 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white font-semibold text-sm transition-all"
+              className="px-5 py-2.5 rounded-lg bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white font-semibold text-sm transition-all"
             >
               Iniciar Sesión
             </button>
           ) : null}
           <Link
             href={`/reader/${story.id}`}
-            className="px-5 py-2.5 bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white font-semibold text-sm transition-all"
+            className="px-5 py-2.5 rounded-lg bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white font-semibold text-sm transition-all"
           >
             Volver a la Historia
           </Link>
@@ -241,7 +265,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
             <button
               type="button"
               onClick={handleCancel}
-              className="flex items-center gap-1.5 text-gray-700 hover:text-[#A3195B] active:scale-95 font-semibold text-xs sm:text-sm transition-all duration-150 cursor-pointer p-1 shrink-0"
+              className="flex items-center gap-1.5 rounded-md text-gray-700 hover:text-[#A3195B] active:scale-95 font-semibold text-xs sm:text-sm transition-all duration-150 cursor-pointer p-1 shrink-0"
               title="Volver a la historia"
             >
               <ArrowBackIcon className="w-4 h-4 text-gray-700" />
@@ -257,7 +281,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               <span className="text-xs font-bold text-[#134038] truncate max-w-[160px] sm:max-w-xs md:max-w-sm" title={story.title}>
                 {story.title}
               </span>
-              <span className="px-1.5 py-0.5 bg-[#134038]/10 text-[#134038] text-[10px] font-bold uppercase tracking-wider hidden sm:inline shrink-0">
+              <span className="rounded-md px-1.5 py-0.5 bg-[#134038]/10 text-[#134038] text-[10px] font-bold uppercase tracking-wider hidden sm:inline shrink-0">
                 {mode === 'create' ? 'Nuevo' : 'Editando'}
               </span>
             </div>
@@ -272,8 +296,8 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               </span>
               <span className="hidden sm:inline text-gray-400">•</span>
               {isDirty ? (
-                <span className="flex items-center gap-1 text-[#A3195B] font-semibold text-[10px] sm:text-[11px] bg-[#A3195B]/10 px-1.5 sm:px-2 py-0.5">
-                  <span className="w-1.5 h-1.5 bg-[#A3195B] inline-block animate-pulse" />
+                <span className="flex items-center gap-1 rounded-md text-[#A3195B] font-semibold text-[10px] sm:text-[11px] bg-[#A3195B]/10 px-1.5 sm:px-2 py-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#A3195B] inline-block animate-pulse" />
                   Sin guardar
                 </span>
               ) : (
@@ -287,7 +311,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="px-3 sm:px-3.5 py-1.5 sm:py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold active:scale-[0.98] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] min-h-[38px] flex items-center justify-center"
+                className="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold active:scale-[0.98] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] min-h-[38px] flex items-center justify-center"
               >
                 Cancelar
               </button>
@@ -296,7 +320,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving || saveSuccess}
-                className={`px-3.5 sm:px-5 py-1.5 sm:py-2 text-white text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] min-h-[38px] flex items-center justify-center disabled:opacity-60 ${
+                className={`px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-lg text-white text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] min-h-[38px] flex items-center justify-center disabled:opacity-60 ${
                   saveSuccess ? 'bg-[#134038]' : 'bg-[#A3195B] hover:bg-[#8e154f]'
                 }`}
               >
@@ -315,7 +339,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
             <span className="font-semibold text-gray-800 truncate">{story.title}</span>
             <span className="text-gray-400">›</span>
             <span className="text-gray-600 truncate">
-              {mode === 'create' ? `Capítulo ${(story.chapters?.length || 0) + 1}` : existingChapter?.title || 'Capítulo'}
+              {mode === 'create' ? `Capítulo ${nextChapterNumber}` : existingChapter?.title || 'Capítulo'}
             </span>
           </div>
           <span className="text-gray-500 text-[11px] hidden sm:inline shrink-0">
@@ -324,13 +348,13 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
         </div>
 
         {saveError && (
-          <div className="bg-red-50 border-l-4 border-red-600 p-3 text-xs sm:text-sm text-red-800 font-medium">
+          <div className="rounded-lg bg-red-50 border-l-4 border-red-600 p-3 text-xs sm:text-sm text-red-800 font-medium">
             {saveError}
           </div>
         )}
 
         {/* Chapter Title Input */}
-        <div className="bg-white border border-gray-300 p-3 sm:p-5 md:p-6 shadow-xs space-y-1">
+        <div className="rounded-[10px] bg-white border border-gray-300 p-3 sm:p-5 md:p-6 shadow-xs space-y-1">
           <label htmlFor="chapter-title" className="block text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-wider">
             Título del Capítulo
           </label>
@@ -343,18 +367,18 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               setIsDirty(true);
             }}
             placeholder="Ej: Capítulo 1: El despertar en la penumbra"
-            className="w-full text-lg sm:text-2xl md:text-3xl font-bold text-gray-900 bg-transparent border-0 border-b-2 border-gray-200 focus:border-[#A3195B] focus:outline-none pb-1 transition-colors"
+            className="w-full rounded-none text-lg sm:text-2xl md:text-3xl font-bold text-gray-900 bg-transparent border-0 border-b-2 border-gray-200 focus:border-[#A3195B] focus:outline-none pb-1 transition-colors"
           />
         </div>
 
         {/* Chapter Content Large Textarea */}
-        <div className="flex-1 flex flex-col bg-white border border-gray-300 p-3 sm:p-5 md:p-6 shadow-xs space-y-2 min-h-[380px] sm:min-h-[520px] lg:min-h-[680px]">
+        <div className="flex-1 flex flex-col rounded-[10px] bg-white border border-gray-300 p-3 sm:p-5 md:p-6 shadow-xs space-y-2 min-h-[380px] sm:min-h-[520px] lg:min-h-[680px]">
           <div className="flex items-center justify-between border-b border-gray-200 pb-2">
             <label htmlFor="chapter-content" className="block text-[10px] sm:text-[11px] font-bold text-gray-500 uppercase tracking-wider">
               Contenido del Capítulo
             </label>
             <span className="text-[10px] sm:text-[11px] text-gray-400 hidden sm:inline">
-              Tip: Presioná <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 text-[10px] font-mono text-gray-700">Ctrl + S</kbd> para guardar
+              Tip: Presioná <kbd className="rounded-md px-1.5 py-0.5 bg-gray-100 border border-gray-300 text-[10px] font-mono text-gray-700">Ctrl + S</kbd> para guardar
             </span>
           </div>
 
@@ -366,7 +390,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               setIsDirty(true);
             }}
             placeholder="Comenzá a escribir el texto de tu capítulo aquí. Tenés todo el espacio necesario para desarrollar diálogos, descripciones y narrativa..."
-            className="w-full flex-1 p-1.5 sm:p-3 bg-transparent border-0 text-gray-900 text-base sm:text-lg leading-relaxed font-serif focus:outline-none resize-none overflow-y-auto min-h-[340px] sm:min-h-[480px]"
+            className="w-full flex-1 rounded-none p-1.5 sm:p-3 bg-transparent border-0 text-gray-900 text-base sm:text-lg leading-relaxed font-serif focus:outline-none resize-none overflow-y-auto min-h-[340px] sm:min-h-[480px]"
           />
         </div>
 
@@ -382,7 +406,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
             <button
               type="button"
               onClick={handleCancel}
-              className="text-gray-600 hover:text-gray-900 font-semibold cursor-pointer"
+              className="rounded-md px-2 py-1 text-gray-600 hover:text-gray-900 font-semibold cursor-pointer"
             >
               Cancelar
             </button>
@@ -390,7 +414,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               type="button"
               onClick={handleSave}
               disabled={isSaving || saveSuccess}
-              className="px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-60 active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs"
+              className="px-4 py-2 rounded-lg bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-60 active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs"
             >
               {isSaving ? 'Guardando...' : 'Guardar Capítulo'}
             </button>
@@ -401,7 +425,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
       {/* Unsaved Changes Confirmation Modal */}
       {showDiscardModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white max-w-md w-full border-2 border-[#134038] p-6 space-y-4 shadow-2xl">
+          <div className="bg-white max-w-md w-full rounded-[10px] border-2 border-[#134038] p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-gray-200 pb-2">
               <h3 className="text-lg font-bold text-[#134038]">
                 ¿Descartar cambios sin guardar?
@@ -409,7 +433,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               <button
                 type="button"
                 onClick={() => setShowDiscardModal(false)}
-                className="text-gray-400 hover:text-black font-bold text-lg p-1"
+                className="rounded-md text-gray-400 hover:text-black font-bold text-lg p-1 cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 ✕
@@ -424,7 +448,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               <button
                 type="button"
                 onClick={() => setShowDiscardModal(false)}
-                className="flex-1 py-2.5 px-4 bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white font-semibold text-xs uppercase tracking-wider transition-all"
+                className="flex-1 py-2.5 px-4 rounded-lg bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white font-semibold text-xs uppercase tracking-wider transition-all cursor-pointer"
               >
                 Continuar escribiendo
               </button>
@@ -432,7 +456,7 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               <button
                 type="button"
                 onClick={handleConfirmDiscard}
-                className="py-2.5 px-5 bg-white border border-gray-400 text-gray-800 hover:bg-gray-100 active:scale-[0.98] font-semibold text-xs uppercase tracking-wider transition-all"
+                className="py-2.5 px-5 rounded-lg bg-white border border-gray-400 text-gray-800 hover:bg-gray-100 active:scale-[0.98] font-semibold text-xs uppercase tracking-wider transition-all cursor-pointer"
               >
                 Descartar y salir
               </button>

@@ -221,7 +221,7 @@ export function CharacterForm({ initialCharacter = null }) {
       </h1>
 
       {isReadOnlyDummy && (
-        <div className="bg-[#F9B233]/15 border-l-4 border-[#F9B233] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-lg bg-[#F9B233]/15 border-l-4 border-[#F9B233] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h4 className="text-sm font-bold text-gray-900">
               Elemento de ejemplo compartido
@@ -234,7 +234,7 @@ export function CharacterForm({ initialCharacter = null }) {
             type="button"
             disabled={isSubmitting}
             onClick={handleDuplicateToOwn}
-            className="px-4 py-2 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-auto"
+            className="px-4 py-2 rounded-lg bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-auto"
           >
             {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
           </button>
@@ -242,7 +242,7 @@ export function CharacterForm({ initialCharacter = null }) {
       )}
 
       {!initialCharacter && !characterLimit.isLoading && !characterLimit.hasError && characterLimit.isAtLimit && (
-        <div className="bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
+        <div className="rounded-lg bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h4 className="text-sm font-bold text-gray-900">
               Límite de personajes alcanzado ({characterLimit.currentUsage} de {characterLimit.limit ?? '—'})
@@ -250,7 +250,7 @@ export function CharacterForm({ initialCharacter = null }) {
             {!characterLimit.isPremium && (
               <Link
                 href="/premium"
-                className="px-3 py-1 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
+                className="px-3 py-1 rounded-md bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
               >
                 Subir a Premium
               </Link>
@@ -270,7 +270,7 @@ export function CharacterForm({ initialCharacter = null }) {
       )}
 
       {(saveError || profileError) && (
-        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+        <div className="rounded-lg bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
           {saveError || profileError}
         </div>
       )}
@@ -288,7 +288,7 @@ export function CharacterForm({ initialCharacter = null }) {
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               placeholder="Ej. Valen"
-              className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -301,7 +301,7 @@ export function CharacterForm({ initialCharacter = null }) {
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               placeholder="Ej. Vance"
-              className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -313,7 +313,7 @@ export function CharacterForm({ initialCharacter = null }) {
               <select
                 value={folderId}
                 onChange={(e) => setFolderId(e.target.value)}
-                className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
               >
                 {characterFolders.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -334,21 +334,21 @@ export function CharacterForm({ initialCharacter = null }) {
                 value={birthDay}
                 onChange={(e) => setBirthDay(e.target.value)}
                 placeholder="Día"
-                className="h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
               />
               <input
                 type="text"
                 value={birthMonth}
                 onChange={(e) => setBirthMonth(e.target.value)}
                 placeholder="Mes"
-                className="h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
               />
               <input
                 type="text"
                 value={birthYear}
                 onChange={(e) => setBirthYear(e.target.value)}
                 placeholder="Año"
-                className="h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
               />
             </div>
           </div>
@@ -362,7 +362,7 @@ export function CharacterForm({ initialCharacter = null }) {
               value={age}
               onChange={(e) => setAge(e.target.value)}
               placeholder="Edad"
-              className="w-32 h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-32 h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 text-center focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -376,7 +376,7 @@ export function CharacterForm({ initialCharacter = null }) {
                   key={g}
                   type="button"
                   onClick={() => setGender(g)}
-                  className={`h-9 px-5 text-xs font-semibold uppercase tracking-wider transition-colors border cursor-pointer ${
+                  className={`h-9 px-5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors border cursor-pointer ${
                     gender === g
                       ? 'bg-[#134038] text-white border-[#134038]'
                       : 'bg-[#9E9E9E] text-gray-900 border-gray-400 hover:bg-[#8e8e8e]'
@@ -398,7 +398,7 @@ export function CharacterForm({ initialCharacter = null }) {
                   key={r}
                   type="button"
                   onClick={() => setRoleInStory(r)}
-                  className={`h-9 px-4 text-xs font-semibold transition-colors border cursor-pointer ${
+                  className={`h-9 px-4 rounded-lg text-xs font-semibold transition-colors border cursor-pointer ${
                     roleInStory === r
                       ? 'bg-[#A3195B] text-white border-[#A3195B]'
                       : 'bg-[#9E9E9E]/40 text-gray-800 border-gray-400 hover:bg-[#9E9E9E]/60'
@@ -419,7 +419,7 @@ export function CharacterForm({ initialCharacter = null }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Rasgos físicos, personalidad, trasfondo y motivaciones..."
-              className="w-full p-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B] resize-y"
+              className="w-full p-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B] resize-y"
             />
           </div>
 
@@ -434,7 +434,7 @@ export function CharacterForm({ initialCharacter = null }) {
                   <button
                     type="button"
                     onClick={() => setIsAddingParentText(!isAddingParentText)}
-                    className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                    className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
                   >
                     <VectorPlusIcon className="w-4 h-4 text-white" />
                     <span>Agregar Nuevo</span>
@@ -443,7 +443,7 @@ export function CharacterForm({ initialCharacter = null }) {
                   <button
                     type="button"
                     onClick={() => setShowParentSearch(true)}
-                    className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                    className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
                   >
                     <SearchIcon className="w-4 h-4 text-white" />
                     <span>Buscar en Personajes</span>
@@ -458,7 +458,7 @@ export function CharacterForm({ initialCharacter = null }) {
                     value={parents}
                     onChange={(e) => setParents(e.target.value)}
                     placeholder="Nombres de padres o linaje..."
-                    className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                    className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
                   />
                 </div>
               )}
@@ -480,20 +480,20 @@ export function CharacterForm({ initialCharacter = null }) {
             />
           </div>
 
-          <div className="pt-4 space-y-2">
+          <div className="w-full max-w-sm pt-4 space-y-2">
             {isReadOnlyDummy ? (
               <>
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleDuplicateToOwn}
-                  className="w-full py-3 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-lg bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
                 </button>
                 <Link
                   href="/characters"
-                  className="block w-full py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold text-xs uppercase tracking-wider text-center transition-colors"
+                  className="block w-full py-2.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold text-xs uppercase tracking-wider text-center transition-colors"
                 >
                   Volver a Personajes
                 </Link>
@@ -503,7 +503,7 @@ export function CharacterForm({ initialCharacter = null }) {
                 <button
                   type="submit"
                   disabled={isSubmitting || isDeleting || (!initialCharacter && (characterLimit.isAtLimit || characterLimit.isLoading))}
-                  className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-lg bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   {isSubmitting
                     ? 'Guardando...'
@@ -525,7 +525,7 @@ export function CharacterForm({ initialCharacter = null }) {
                         setDeleteError(null);
                         setConfirmDelete(true);
                       }}
-                      className="w-full py-2.5 bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                      className="w-full py-2.5 rounded-lg bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                     >
                       Eliminar personaje
                     </button>
@@ -540,13 +540,13 @@ export function CharacterForm({ initialCharacter = null }) {
       {/* Modal Buscar Padre */}
       {showParentSearch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-md w-full border-2 border-[#134038] p-6 space-y-4 max-h-[80vh] flex flex-col">
+          <div className="bg-white max-w-md w-full rounded-[10px] border-2 border-[#134038] p-6 space-y-4 max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-lg font-bold text-gray-900">Buscar entre Personajes</h3>
               <button
                 type="button"
                 onClick={() => setShowParentSearch(false)}
-                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+                className="rounded-md text-gray-400 hover:text-black font-bold text-lg cursor-pointer p-1"
               >
                 ✕
               </button>
@@ -562,7 +562,7 @@ export function CharacterForm({ initialCharacter = null }) {
                       setParents((prev) => (prev ? `${prev}, ${fullName}` : fullName));
                       setShowParentSearch(false);
                     }}
-                    className="p-3 border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
+                    className="p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
@@ -570,7 +570,7 @@ export function CharacterForm({ initialCharacter = null }) {
                           {c.firstName} {c.lastName}
                         </h4>
                         {isDummyRecord(c) && (
-                          <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                          <span className="rounded-md px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
                             Ejemplo
                           </span>
                         )}

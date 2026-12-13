@@ -123,6 +123,7 @@ export function RootShelfProvider({ children }) {
   const [folders, setFolders] = useState(initialFolders);
   const [notes, setNotes] = useState([]);
   const [favorites, setFavorites] = useState([]);
+  const [pendingFavoriteIds, setPendingFavoriteIds] = useState([]);
   const [readingProgress, setReadingProgress] = useState({});
 
   // Subscription and Freemium state (single source of truth)
@@ -155,6 +156,12 @@ export function RootShelfProvider({ children }) {
   const dataRequestSeqRef = useRef(0);
   const lastAutoRefreshRef = useRef(0);
   const ensuredProfileUserIdRef = useRef(null);
+  const pendingFavoritesRef = useRef(new Set());
+  const favoritesRef = useRef([]);
+
+  useEffect(() => {
+    favoritesRef.current = favorites;
+  }, [favorites]);
 
   useEffect(() => {
     hasLoadedSubscriptionRef.current = hasLoadedSubscription;
@@ -746,7 +753,11 @@ export function RootShelfProvider({ children }) {
         // 5. Favoritos y progreso de lectura (solo autenticados)
         if (isUserAuthenticated) {
           const [favResult, progressResult] = await Promise.all([
-            supabase.from('favorites').select('story_id').eq('user_id', normalizedUserId),
+            supabase
+              .from('favorites')
+              .select('story_id, created_at')
+              .eq('user_id', normalizedUserId)
+              .order('created_at', { ascending: false }),
             supabase.from('reading_progress').select('*').eq('user_id', normalizedUserId),
           ]);
           if (dataReqSeq !== dataRequestSeqRef.current) return;
@@ -754,8 +765,12 @@ export function RootShelfProvider({ children }) {
           if (favResult.error) {
             console.error('Error loading favorites from Supabase:', favResult.error);
           } else {
-            const favoriteIds = (favResult.data || []).map((favorite) =>
-              String(favorite.story_id)
+            const favoriteIds = Array.from(
+              new Set(
+                (favResult.data || [])
+                  .map((favorite) => String(favorite.story_id))
+                  .filter(Boolean)
+              )
             );
             setFavorites(favoriteIds);
 
@@ -1057,6 +1072,10 @@ export function RootShelfProvider({ children }) {
         setSubscriptionError(null);
         setIsLoadingSubscription(false);
         setIsRefreshingSubscription(false);
+        setFavorites([]);
+        setReadingProgress({});
+        pendingFavoritesRef.current.clear();
+        setPendingFavoriteIds([]);
         resetUserLocalWorkspace();
         if (typeof window !== 'undefined') {
           localStorage.setItem('rootshelf_session_active', 'false');
@@ -1070,6 +1089,8 @@ export function RootShelfProvider({ children }) {
           localStorage.removeItem('rootshelf_characters_data');
           localStorage.removeItem('rootshelf_places_data');
           localStorage.removeItem('rootshelf_objects_data');
+          localStorage.removeItem('rootshelf_favorites_data');
+          localStorage.removeItem('rootshelf_progress_data');
         }
         refreshFromSupabase(null);
       }
@@ -2878,50 +2899,251 @@ export function RootShelfProvider({ children }) {
     [folders, currentUser?.id, checkResourceLimit, openPlanLimitModal]
   );
 
-  // Favorites handling
-  const toggleFavorite = useCallback(
-    async (storyId) => {
-      const idStr = String(storyId);
-      const isFav = favorites.includes(idStr);
-      const newFavorites = isFav
-        ? favorites.filter((id) => id !== idStr)
-        : [...favorites, idStr];
+  // Favorites / Saved Stories Library handling (Supabase `favorites` table)
+  const setFavoritePending = useCallback((storyIdStr, pending) => {
+    if (pending) {
+      pendingFavoritesRef.current.add(storyIdStr);
+    } else {
+      pendingFavoritesRef.current.delete(storyIdStr);
+    }
+    setPendingFavoriteIds(Array.from(pendingFavoritesRef.current));
+  }, []);
 
-      setFavorites(newFavorites);
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('rootshelf_favorites_data', JSON.stringify(newFavorites));
-        } catch (e) {}
+  const saveFavoriteStory = useCallback(
+    async (storyId) => {
+      const idStr = String(storyId || '').trim();
+      if (!isAuthenticated || !currentUser?.id) {
+        setShowAuthPrompt(true);
+        return {
+          success: false,
+          requiresAuth: true,
+          error: 'Iniciá sesión para guardar historias en tu biblioteca.',
+        };
       }
 
-      if (isSupabaseConfigured() && supabase && isAuthenticated && isUUID(currentUser?.id) && isUUID(idStr)) {
-        try {
-          if (isFav) {
-            await supabase
-              .from('favorites')
-              .delete()
-              .eq('user_id', currentUser.id)
-              .eq('story_id', idStr);
-          } else {
-            await supabase.from('favorites').insert({
-              user_id: currentUser.id,
+      if (!idStr) {
+        return { success: false, error: 'Historia inválida.' };
+      }
+
+      if (pendingFavoritesRef.current.has(idStr)) {
+        return { success: false, pending: true };
+      }
+
+      if (favoritesRef.current.some((id) => String(id) === idStr)) {
+        return { success: true, saved: true, alreadySaved: true };
+      }
+
+      const targetStory = stories.find((s) => String(s.id) === idStr);
+      if (targetStory && targetStory.isDraft && !isStoryOwner(targetStory)) {
+        return {
+          success: false,
+          error: 'Solo podés guardar historias que estén publicadas.',
+        };
+      }
+
+      const isSupabaseActive = isSupabaseConfigured() && supabase;
+      setFavoritePending(idStr, true);
+
+      try {
+        if (isSupabaseActive) {
+          if (!isUUID(currentUser.id) || !isUUID(idStr)) {
+            return {
+              success: false,
+              error: 'No se pudo identificar la historia o la sesión en Supabase.',
+            };
+          }
+
+          const sessionCheck = await verifyActiveSupabaseSession();
+          if (!sessionCheck.ok) {
+            return { success: false, error: sessionCheck.error };
+          }
+          const { verifiedUserId } = sessionCheck;
+
+          const { data: existingFav, error: checkErr } = await supabase
+            .from('favorites')
+            .select('id, story_id')
+            .eq('user_id', verifiedUserId)
+            .eq('story_id', idStr)
+            .limit(1)
+            .maybeSingle();
+
+          if (checkErr) {
+            return {
+              success: false,
+              error:
+                checkErr.message ||
+                'No se pudo verificar si la historia ya estaba guardada.',
+            };
+          }
+
+          if (!existingFav) {
+            const { error: insertErr } = await supabase.from('favorites').insert({
+              user_id: verifiedUserId,
               story_id: idStr,
             });
+
+            if (insertErr && insertErr.code !== '23505') {
+              return {
+                success: false,
+                error: insertErr.message || 'No se pudo guardar la historia en Supabase.',
+              };
+            }
           }
-        } catch (e) {
-          console.warn('Supabase toggleFavorite notice:', e);
         }
+
+        setFavorites((prev) => {
+          const next = [idStr, ...prev.filter((id) => String(id) !== idStr)];
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('rootshelf_favorites_data', JSON.stringify(next));
+            } catch (e) {}
+          }
+          return next;
+        });
+
+        return { success: true, saved: true };
+      } catch (err) {
+        console.warn('Supabase saveFavoriteStory notice:', err);
+        return {
+          success: false,
+          error: err?.message || 'Error inesperado al guardar la historia.',
+        };
+      } finally {
+        setFavoritePending(idStr, false);
       }
     },
-    [favorites, isAuthenticated, currentUser]
+    [
+      isAuthenticated,
+      currentUser?.id,
+      stories,
+      isStoryOwner,
+      verifyActiveSupabaseSession,
+      setFavoritePending,
+    ]
+  );
+
+  const removeFavoriteStory = useCallback(
+    async (storyId) => {
+      const idStr = String(storyId || '').trim();
+      if (!isAuthenticated || !currentUser?.id) {
+        setShowAuthPrompt(true);
+        return {
+          success: false,
+          requiresAuth: true,
+          error: 'Iniciá sesión para gestionar tu biblioteca.',
+        };
+      }
+
+      if (!idStr) {
+        return { success: false, error: 'Historia inválida.' };
+      }
+
+      if (pendingFavoritesRef.current.has(idStr)) {
+        return { success: false, pending: true };
+      }
+
+      const isSupabaseActive = isSupabaseConfigured() && supabase;
+      setFavoritePending(idStr, true);
+
+      try {
+        if (isSupabaseActive) {
+          if (!isUUID(currentUser.id) || !isUUID(idStr)) {
+            return {
+              success: false,
+              error: 'No se pudo identificar la historia o la sesión en Supabase.',
+            };
+          }
+
+          const sessionCheck = await verifyActiveSupabaseSession();
+          if (!sessionCheck.ok) {
+            return { success: false, error: sessionCheck.error };
+          }
+          const { verifiedUserId } = sessionCheck;
+
+          const { error: deleteErr } = await supabase
+            .from('favorites')
+            .delete()
+            .eq('user_id', verifiedUserId)
+            .eq('story_id', idStr);
+
+          if (deleteErr) {
+            return {
+              success: false,
+              error:
+                deleteErr.message ||
+                'No se pudo quitar la historia de tu colección en Supabase.',
+            };
+          }
+        }
+
+        setFavorites((prev) => {
+          const next = prev.filter((id) => String(id) !== idStr);
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('rootshelf_favorites_data', JSON.stringify(next));
+            } catch (e) {}
+          }
+          return next;
+        });
+
+        return { success: true, saved: false };
+      } catch (err) {
+        console.warn('Supabase removeFavoriteStory notice:', err);
+        return {
+          success: false,
+          error: err?.message || 'Error inesperado al quitar la historia.',
+        };
+      } finally {
+        setFavoritePending(idStr, false);
+      }
+    },
+    [isAuthenticated, currentUser?.id, verifyActiveSupabaseSession, setFavoritePending]
+  );
+
+  const toggleFavorite = useCallback(
+    async (storyId) => {
+      const idStr = String(storyId || '').trim();
+      if (!isAuthenticated || !currentUser?.id) {
+        setShowAuthPrompt(true);
+        return {
+          success: false,
+          requiresAuth: true,
+          error: 'Iniciá sesión para guardar historias en tu biblioteca.',
+        };
+      }
+      const isFav = favoritesRef.current.some((id) => String(id) === idStr);
+      if (isFav) {
+        return removeFavoriteStory(idStr);
+      }
+      return saveFavoriteStory(idStr);
+    },
+    [isAuthenticated, currentUser?.id, removeFavoriteStory, saveFavoriteStory]
   );
 
   const isFavorite = useCallback(
     (storyId) => {
-      return favorites.includes(String(storyId));
+      if (!isAuthenticated || !storyId) return false;
+      return favorites.some((id) => String(id) === String(storyId));
     },
-    [favorites]
+    [isAuthenticated, favorites]
   );
+
+  const savedStories = useMemo(() => {
+    if (!isAuthenticated || !currentUser?.id) return [];
+    const storyById = new Map(stories.map((s) => [String(s.id), s]));
+    const seen = new Set();
+    const result = [];
+    for (const favId of favorites) {
+      const key = String(favId);
+      if (seen.has(key)) continue;
+      const story = storyById.get(key);
+      if (!story) continue;
+      if (story.isDraft && !isStoryOwner(story)) continue;
+      seen.add(key);
+      result.push(story);
+    }
+    return result;
+  }, [isAuthenticated, currentUser?.id, stories, favorites, isStoryOwner]);
 
   // Reading Progress handling
   const updateReadingProgress = useCallback(
@@ -3259,6 +3481,10 @@ export function RootShelfProvider({ children }) {
     setSubscriptionError(null);
     setIsLoadingSubscription(false);
     setIsRefreshingSubscription(false);
+    setFavorites([]);
+    setReadingProgress({});
+    pendingFavoritesRef.current.clear();
+    setPendingFavoriteIds([]);
     resetUserLocalWorkspace();
     if (typeof window !== 'undefined') {
       localStorage.setItem('rootshelf_session_active', 'false');
@@ -3272,6 +3498,8 @@ export function RootShelfProvider({ children }) {
       localStorage.removeItem('rootshelf_characters_data');
       localStorage.removeItem('rootshelf_places_data');
       localStorage.removeItem('rootshelf_objects_data');
+      localStorage.removeItem('rootshelf_favorites_data');
+      localStorage.removeItem('rootshelf_progress_data');
     }
     refreshFromSupabase(null);
   }, [refreshFromSupabase, resetUserLocalWorkspace]);
@@ -3517,6 +3745,10 @@ export function RootShelfProvider({ children }) {
         folders,
         notes,
         favorites,
+        savedStories,
+        pendingFavoriteIds,
+        saveFavoriteStory,
+        removeFavoriteStory,
         toggleFavorite,
         isFavorite,
         readingProgress,

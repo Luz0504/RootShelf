@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="text-gray-600">La página que estás buscando no existe o fue movida.</p>
       <Link
         href="/"
-        className="inline-block px-5 py-2.5 bg-[#134038] hover:bg-[#0e2e28] text-white text-sm font-semibold transition-colors"
+        className="inline-block px-5 py-2.5 bg-[#134038] hover:bg-[#0e2e28] text-white text-sm font-semibold rounded-lg transition-colors"
       >
         Volver a la Biblioteca
       </Link>

@@ -46,16 +46,7 @@ export function StoryForm({ initialStory = null }) {
   const [language, setLanguage] = useState(initialStory?.language || 'Español');
   const [coverUrl, setCoverUrl] = useState(initialStory?.coverUrl || '');
   const [chapters, setChapters] = useState(
-    initialStory?.chapters && initialStory.chapters.length > 0
-      ? initialStory.chapters
-      : [
-          {
-            id: `ch-${Date.now()}-1`,
-            number: 1,
-            title: 'Capítulo 1: Inicio',
-            content: 'Escribe aquí el contenido del primer capítulo...',
-          },
-        ]
+    Array.isArray(initialStory?.chapters) ? initialStory.chapters : []
   );
 
   const [showCharModal, setShowCharModal] = useState(false);
@@ -67,6 +58,41 @@ export function StoryForm({ initialStory = null }) {
   const [saveError, setSaveError] = useState(null);
 
   const canDelete = Boolean(initialStory && canDeleteRecord(initialStory));
+
+  const handleHashtagsChange = (e) => {
+    const inputEl = e.target;
+    const raw = inputEl.value;
+    const cursorPos = inputEl.selectionStart ?? raw.length;
+
+    if (!raw || !raw.trim()) {
+      setHashtags('');
+      return;
+    }
+
+    const leadingSpacesTrimmed = raw.replace(/^\s+/, '');
+    const trimmedLeadingCount = raw.length - leadingSpacesTrimmed.length;
+
+    const formatted = leadingSpacesTrimmed
+      .split(/(\s+)/)
+      .map((part) => {
+        if (!part || /^\s+$/.test(part)) return part;
+        const cleaned = part.replace(/#/g, '');
+        return `#${cleaned}`;
+      })
+      .join('');
+
+    setHashtags(formatted);
+
+    if (formatted !== raw) {
+      const lengthDelta = formatted.length - (raw.length - trimmedLeadingCount);
+      const nextCursor = Math.max(0, cursorPos - trimmedLeadingCount + lengthDelta);
+      window.requestAnimationFrame(() => {
+        if (document.activeElement === inputEl) {
+          inputEl.setSelectionRange(nextCursor, nextCursor);
+        }
+      });
+    }
+  };
 
   const handleDeleteChapter = (chId) => {
     if (chapters.length <= 1) {
@@ -111,7 +137,7 @@ export function StoryForm({ initialStory = null }) {
         coverUrl,
         characters: selectedCharacters,
         locations: selectedPlaces,
-        hashtags: hashtags.split(' ').filter(Boolean),
+        hashtags: hashtags.split(/\s+/).filter((tag) => tag && !/^#+$/.test(tag)),
         classification: classification.trim() || 'Todo público',
         language: language.trim() || 'Español',
         chapters,
@@ -166,13 +192,13 @@ export function StoryForm({ initialStory = null }) {
         characters: selectedCharacters,
         locations: selectedPlaces,
         objects: [],
-        hashtags: hashtags.split(' ').filter(Boolean),
+        hashtags: hashtags.split(/\s+/).filter((tag) => tag && !/^#+$/.test(tag)),
         classification: classification.trim() || 'Todo público',
         language: language.trim() || 'Español',
         isDraft: true,
         isRead: false,
         isOwner: true,
-        chapters: chapters && chapters.length > 0 ? chapters : [],
+        chapters: [],
       };
 
       setIsSubmitting(true);
@@ -220,7 +246,7 @@ export function StoryForm({ initialStory = null }) {
         {initialStory && (
           <Link
             href={`/reader/${initialStory.id}`}
-            className="px-4 py-2 bg-[#134038] hover:bg-[#0d2c26] text-white text-xs font-semibold tracking-wide transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-[#134038] hover:bg-[#0d2c26] text-white text-xs font-semibold tracking-wide transition-colors cursor-pointer"
           >
             Ver en Modo Lectura →
           </Link>
@@ -232,7 +258,7 @@ export function StoryForm({ initialStory = null }) {
       </h1>
 
       {!initialStory && !storyLimit.isLoading && !storyLimit.hasError && storyLimit.isAtLimit && (
-        <div className="bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
+        <div className="rounded-lg bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h4 className="text-sm font-bold text-gray-900">
               Límite de historias alcanzado ({storyLimit.currentUsage} de {storyLimit.limit ?? '—'})
@@ -240,7 +266,7 @@ export function StoryForm({ initialStory = null }) {
             {!storyLimit.isPremium && (
               <Link
                 href="/premium"
-                className="px-3 py-1 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
+                className="px-3 py-1 rounded-md bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
               >
                 Subir a Premium
               </Link>
@@ -260,7 +286,7 @@ export function StoryForm({ initialStory = null }) {
       )}
 
       {(saveError || profileError) && (
-        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+        <div className="rounded-lg bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
           {saveError || profileError}
         </div>
       )}
@@ -279,7 +305,7 @@ export function StoryForm({ initialStory = null }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Nombre de la obra..."
-              className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -293,7 +319,7 @@ export function StoryForm({ initialStory = null }) {
               value={genre}
               onChange={(e) => setGenre(e.target.value)}
               placeholder="Fantasía, Ciencia Ficción, Misterio..."
-              className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -307,7 +333,7 @@ export function StoryForm({ initialStory = null }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Sinopsis o resumen de la trama..."
-              className="w-full p-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B] resize-y"
+              className="w-full p-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B] resize-y"
             />
           </div>
 
@@ -319,7 +345,7 @@ export function StoryForm({ initialStory = null }) {
             <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
               <Link
                 href="/characters/create"
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
+                className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
               >
                 <VectorPlusIcon className="w-4 h-4 text-white" />
                 <span>Agregar Nuevo</span>
@@ -328,7 +354,7 @@ export function StoryForm({ initialStory = null }) {
               <button
                 type="button"
                 onClick={() => setShowCharModal(true)}
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
+                className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
               >
                 <SearchIcon className="w-4 h-4 text-white" />
                 <span>Buscar en Personajes</span>
@@ -344,7 +370,7 @@ export function StoryForm({ initialStory = null }) {
                   return (
                     <span
                       key={cId}
-                      className="px-2.5 py-1 bg-[#F9B233] text-black text-xs font-semibold flex items-center gap-1.5"
+                      className="rounded-md px-2.5 py-1 bg-[#F9B233] text-black text-xs font-semibold flex items-center gap-1.5"
                     >
                       {char ? `${char.firstName} ${char.lastName}` : cId}
                       <button
@@ -352,7 +378,7 @@ export function StoryForm({ initialStory = null }) {
                         onClick={() =>
                           setSelectedCharacters(selectedCharacters.filter((id) => id !== cId))
                         }
-                        className="hover:text-red-700 font-bold"
+                        className="hover:text-red-700 font-bold cursor-pointer"
                       >
                         ✕
                       </button>
@@ -371,7 +397,7 @@ export function StoryForm({ initialStory = null }) {
             <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
               <Link
                 href="/places/create"
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
+                className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
               >
                 <VectorPlusIcon className="w-4 h-4 text-white" />
                 <span>Agregar Nuevo</span>
@@ -380,7 +406,7 @@ export function StoryForm({ initialStory = null }) {
               <button
                 type="button"
                 onClick={() => setShowPlaceModal(true)}
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
+                className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer border border-gray-400 w-full sm:w-auto"
               >
                 <SearchIcon className="w-4 h-4 text-white" />
                 <span>Buscar en Lugares</span>
@@ -396,7 +422,7 @@ export function StoryForm({ initialStory = null }) {
                   return (
                     <span
                       key={pId}
-                      className="px-2.5 py-1 bg-[#134038] text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="rounded-md px-2.5 py-1 bg-[#134038] text-white text-xs font-semibold flex items-center gap-1.5"
                     >
                       {place ? place.name : pId}
                       <button
@@ -404,7 +430,7 @@ export function StoryForm({ initialStory = null }) {
                         onClick={() =>
                           setSelectedPlaces(selectedPlaces.filter((id) => id !== pId))
                         }
-                        className="hover:text-[#F9B233] font-bold"
+                        className="hover:text-[#F9B233] font-bold cursor-pointer"
                       >
                         ✕
                       </button>
@@ -423,9 +449,9 @@ export function StoryForm({ initialStory = null }) {
             <input
               type="text"
               value={hashtags}
-              onChange={(e) => setHashtags(e.target.value)}
+              onChange={handleHashtagsChange}
               placeholder="#Aventura #Fantasía #Misterio"
-              className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -438,7 +464,7 @@ export function StoryForm({ initialStory = null }) {
               <select
                 value={classification}
                 onChange={(e) => setClassification(e.target.value)}
-                className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
               >
                 <option value="Todo público">Todo público</option>
                 <option value="+13">+13</option>
@@ -454,7 +480,7 @@ export function StoryForm({ initialStory = null }) {
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
               >
                 <option value="Español">Español</option>
                 <option value="Inglés">Inglés</option>
@@ -497,7 +523,7 @@ export function StoryForm({ initialStory = null }) {
             {initialStory ? (
               <div className="space-y-2.5">
                 {chapters.length === 0 ? (
-                  <div className="p-4 bg-white border border-gray-300 text-center text-xs text-gray-500">
+                  <div className="p-4 rounded-lg bg-white border border-gray-300 text-center text-xs text-gray-500">
                     Esta historia todavía no tiene capítulos registrados.
                   </div>
                 ) : (
@@ -505,11 +531,11 @@ export function StoryForm({ initialStory = null }) {
                     {chapters.map((ch, idx) => (
                       <div
                         key={ch.id || idx}
-                        className="p-3 bg-white border border-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs"
+                        className="p-3 rounded-lg bg-white border border-gray-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-xs"
                       >
                         <div className="flex-1 min-w-0">
                           <h4 className="font-bold text-sm text-gray-900 truncate">
-                            {ch.title || `Capítulo ${idx + 1}`}
+                            {ch.title || `Capítulo ${ch.number || idx + 1}`}
                           </h4>
                           <p className="text-xs text-gray-500 line-clamp-1">
                             {ch.content ? `${ch.content.split(/\s+/).filter(Boolean).length} palabras` : 'Capítulo sin contenido'}
@@ -519,7 +545,7 @@ export function StoryForm({ initialStory = null }) {
                           <button
                             type="button"
                             onClick={() => router.push(`/stories/${initialStory.id}/chapters/${ch.id}/edit`)}
-                            className="px-3 py-1 bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white text-xs font-semibold transition-all cursor-pointer"
+                            className="px-3 py-1 rounded-md bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white text-xs font-semibold transition-all cursor-pointer"
                           >
                             Escribir / Editar
                           </button>
@@ -527,7 +553,7 @@ export function StoryForm({ initialStory = null }) {
                             <button
                               type="button"
                               onClick={() => handleDeleteChapter(ch.id)}
-                              className="px-2.5 py-1 bg-gray-100 hover:bg-red-50 text-red-700 hover:text-red-800 active:scale-[0.98] text-xs font-semibold border border-gray-300 transition-all cursor-pointer"
+                              className="px-2.5 py-1 rounded-md bg-gray-100 hover:bg-red-50 text-red-700 hover:text-red-800 active:scale-[0.98] text-xs font-semibold border border-gray-300 transition-all cursor-pointer"
                               title="Eliminar capítulo"
                             >
                               Eliminar
@@ -542,15 +568,15 @@ export function StoryForm({ initialStory = null }) {
                 <button
                   type="button"
                   onClick={() => router.push(`/stories/${initialStory.id}/chapters/create`)}
-                  className="w-full py-2.5 bg-white border-2 border-dashed border-[#134038] hover:bg-[#134038]/5 text-[#134038] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-white border-2 border-dashed border-[#134038] hover:bg-[#134038]/5 text-[#134038] text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   <span>+ Escribir nuevo capítulo en pantalla independiente</span>
                 </button>
               </div>
             ) : (
-              <div className="p-4 bg-white border border-gray-300 space-y-2.5 shadow-xs">
+              <div className="p-4 rounded-lg bg-white border border-gray-300 space-y-2.5 shadow-xs">
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 bg-[#134038] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                  <div className="w-8 h-8 rounded-md bg-[#134038] text-white flex items-center justify-center font-bold text-xs shrink-0">
                     ✍️
                   </div>
                   <div className="space-y-1">
@@ -566,12 +592,12 @@ export function StoryForm({ initialStory = null }) {
             )}
           </div>
 
-          <div className="pt-4 space-y-2">
+          <div className="w-full max-w-sm pt-4 space-y-2">
             <button
               type="button"
               disabled={isSubmitting || isDeleting || (!initialStory && (storyLimit.isAtLimit || storyLimit.isLoading))}
               onClick={(e) => handleSubmit(e, !initialStory)}
-              className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-white font-bold text-sm uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233]"
+              className="w-full py-3 rounded-lg bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-white font-bold text-sm uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233]"
             >
               {isSubmitting
                 ? 'Guardando...'
@@ -589,7 +615,7 @@ export function StoryForm({ initialStory = null }) {
                 type="button"
                 disabled={isSubmitting || storyLimit.isAtLimit || storyLimit.isLoading}
                 onClick={(e) => handleSubmit(e, false)}
-                className="w-full py-2.5 bg-white border border-gray-400 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-gray-800 font-semibold text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-white border border-gray-400 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-gray-800 font-semibold text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer"
               >
                 {isSubmitting ? 'Guardando...' : 'Guardar historia como borrador'}
               </button>
@@ -604,7 +630,7 @@ export function StoryForm({ initialStory = null }) {
                     setDeleteError(null);
                     setConfirmDelete(true);
                   }}
-                  className="w-full py-2.5 bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                  className="w-full py-2.5 rounded-lg bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   Eliminar historia
                 </button>
@@ -617,13 +643,13 @@ export function StoryForm({ initialStory = null }) {
       {/* Modal Seleccionar Personajes */}
       {showCharModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-lg w-full border-2 border-[#134038] p-6 space-y-4 max-h-[85vh] flex flex-col">
+          <div className="bg-white max-w-lg w-full rounded-[10px] border-2 border-[#134038] p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-lg font-bold text-gray-900">Seleccionar Personajes</h3>
               <button
                 type="button"
                 onClick={() => setShowCharModal(false)}
-                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+                className="rounded-md text-gray-400 hover:text-black font-bold text-lg cursor-pointer p-1"
               >
                 ✕
               </button>
@@ -646,7 +672,7 @@ export function StoryForm({ initialStory = null }) {
                           setSelectedCharacters([...selectedCharacters, c.id]);
                         }
                       }}
-                      className={`p-3 border cursor-pointer flex items-center justify-between transition-colors ${
+                      className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between transition-colors ${
                         isSelected
                           ? 'border-[#F9B233] bg-[#F9B233]/15'
                           : 'border-gray-300 hover:bg-gray-50'
@@ -658,7 +684,7 @@ export function StoryForm({ initialStory = null }) {
                             {c.firstName} {c.lastName}
                           </h4>
                           {isDummyRecord(c) && (
-                            <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                            <span className="rounded-md px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
                               Ejemplo
                             </span>
                           )}
@@ -677,7 +703,7 @@ export function StoryForm({ initialStory = null }) {
               <button
                 type="button"
                 onClick={() => setShowCharModal(false)}
-                className="px-4 py-2 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
               >
                 Listo
               </button>
@@ -689,13 +715,13 @@ export function StoryForm({ initialStory = null }) {
       {/* Modal Seleccionar Lugares */}
       {showPlaceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-lg w-full border-2 border-[#134038] p-6 space-y-4 max-h-[85vh] flex flex-col">
+          <div className="bg-white max-w-lg w-full rounded-[10px] border-2 border-[#134038] p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-lg font-bold text-gray-900">Seleccionar Lugares</h3>
               <button
                 type="button"
                 onClick={() => setShowPlaceModal(false)}
-                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+                className="rounded-md text-gray-400 hover:text-black font-bold text-lg cursor-pointer p-1"
               >
                 ✕
               </button>
@@ -718,7 +744,7 @@ export function StoryForm({ initialStory = null }) {
                           setSelectedPlaces([...selectedPlaces, p.id]);
                         }
                       }}
-                      className={`p-3 border cursor-pointer flex items-center justify-between transition-colors ${
+                      className={`p-3 rounded-lg border cursor-pointer flex items-center justify-between transition-colors ${
                         isSelected
                           ? 'border-[#134038] bg-[#134038]/15'
                           : 'border-gray-300 hover:bg-gray-50'
@@ -728,7 +754,7 @@ export function StoryForm({ initialStory = null }) {
                         <div className="flex items-center gap-1.5">
                           <h4 className="font-bold text-sm text-gray-900">{p.name}</h4>
                           {isDummyRecord(p) && (
-                            <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                            <span className="rounded-md px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
                               Ejemplo
                             </span>
                           )}
@@ -747,7 +773,7 @@ export function StoryForm({ initialStory = null }) {
               <button
                 type="button"
                 onClick={() => setShowPlaceModal(false)}
-                className="px-4 py-2 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
               >
                 Listo
               </button>

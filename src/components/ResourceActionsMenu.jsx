@@ -12,7 +12,7 @@ export function ResourceActionsMenu({
   canDelete = false,
   disabledDeleteLabel = 'Ejemplo compartido (no eliminable)',
   onDelete,
-  buttonClassName = 'w-7 h-7 bg-white/90 hover:bg-white text-gray-800 border border-gray-300 shadow-xs',
+  buttonClassName = 'w-7 h-7 rounded-md bg-white/90 hover:bg-white text-gray-800 border border-gray-300 shadow-xs',
   ariaLabel = 'Más opciones',
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -74,7 +74,7 @@ export function ResourceActionsMenu({
       {isOpen && (
         <div
           onClick={stopEvent}
-          className="absolute right-0 mt-1.5 w-52 bg-white border border-gray-300 shadow-xl z-40 py-1 divide-y divide-gray-100"
+          className="absolute right-0 mt-1.5 w-52 rounded-lg bg-white border border-gray-300 shadow-xl z-40 py-1 divide-y divide-gray-100 overflow-hidden"
         >
           <div className="py-0.5">
             {editHref && (

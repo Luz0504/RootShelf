@@ -7,19 +7,15 @@
   --bg-page: #EFEFEF;
   --card-bg: #9E9E9E;
   --card-light: #B8B8B8;
-}
-
-/* Strict user rule: no rounded borders on cards, buttons, inputs, containers */
-*, *::before, *::after {
-  border-radius: 0px !important;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
 }
 
 /* Intentional circular exceptions (e.g. user avatars, badge indicators) */
 .rounded-full,
-.rounded-full *,
-.avatar-circle,
-.avatar-circle * {
-  border-radius: 9999px !important;
+.avatar-circle {
+  border-radius: 9999px;
 }
 
 body {
@@ -31,17 +27,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-input, textarea, select, button {
-  font-family: inherit;
-  border-radius: 0px !important;
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select {
+    font-family: inherit;
+    border-radius: var(--radius-md);
+  }
+
+  button {
+    font-family: inherit;
+  }
 }
 
-.rounded-full button,
-button.rounded-full {
-  border-radius: 9999px !important;
-}
-
-/* Custom scrollbar matching rectilinear theme */
+/* Custom scrollbar matching subtle modern theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -51,6 +50,7 @@ button.rounded-full {
 }
 ::-webkit-scrollbar-thumb {
   background: #A3195B;
+  border-radius: 4px;
 }
 
 /* Subtle microinteractions & active feedback */
@@ -85,8 +85,7 @@ select:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    transform: none !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }
-

@@ -196,11 +196,13 @@ export function formatStory(story, chapters = [], authorProfile = null) {
     story.author ||
     'Autor RootShelf';
 
-  const formattedChapters = Array.isArray(chapters) && chapters.length > 0
-    ? chapters.map(formatChapter)
-    : Array.isArray(story.chapters)
-    ? story.chapters.map(formatChapter)
-    : [];
+  const formattedChapters = (
+    Array.isArray(chapters) && chapters.length > 0
+      ? chapters.map(formatChapter)
+      : Array.isArray(story.chapters)
+      ? story.chapters.map(formatChapter)
+      : []
+  ).sort((a, b) => Number(a?.number || 0) - Number(b?.number || 0));
 
   return {
     id: String(story.id),

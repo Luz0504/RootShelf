@@ -13,7 +13,7 @@ export function Footer() {
           <div className="flex flex-col sm:flex-row items-center sm:items-start md:items-center gap-3 text-center sm:text-left">
             <Link
               href="/"
-              className="hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] p-1 inline-flex items-center"
+              className="rounded-md hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] p-1 inline-flex items-center"
               title="RootShelf"
             >
               <RootShelfLogo className="h-7 md:h-8 w-auto" />
@@ -34,7 +34,7 @@ export function Footer() {
               onClick={(e) => e.preventDefault()}
               aria-label="Instagram de RootShelf"
               title="Instagram de RootShelf"
-              className="w-10 h-10 flex items-center justify-center text-white/80 hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] border border-white/10 hover:border-[#F9B233]/40 cursor-pointer"
+              className="w-10 h-10 rounded-lg flex items-center justify-center text-white/80 hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] border border-white/10 hover:border-[#F9B233]/40 cursor-pointer"
               rel="noopener noreferrer"
             >
               <svg
@@ -59,7 +59,7 @@ export function Footer() {
               onClick={(e) => e.preventDefault()}
               aria-label="X (Twitter) de RootShelf"
               title="X de RootShelf"
-              className="w-10 h-10 flex items-center justify-center text-white/80 hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] border border-white/10 hover:border-[#F9B233]/40 cursor-pointer"
+              className="w-10 h-10 rounded-lg flex items-center justify-center text-white/80 hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] border border-white/10 hover:border-[#F9B233]/40 cursor-pointer"
               rel="noopener noreferrer"
             >
               <svg
@@ -78,7 +78,7 @@ export function Footer() {
               onClick={(e) => e.preventDefault()}
               aria-label="TikTok de RootShelf"
               title="TikTok de RootShelf"
-              className="w-10 h-10 flex items-center justify-center text-white/80 hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] border border-white/10 hover:border-[#F9B233]/40 cursor-pointer"
+              className="w-10 h-10 rounded-lg flex items-center justify-center text-white/80 hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] border border-white/10 hover:border-[#F9B233]/40 cursor-pointer"
               rel="noopener noreferrer"
             >
               <svg

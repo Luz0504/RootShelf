@@ -196,7 +196,7 @@ function PremiumContent() {
 
       {/* Hero Section */}
       <div className="space-y-4 max-w-3xl">
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#F9B233]/20 border-l-2 border-[#F9B233] text-gray-900 text-xs font-bold uppercase tracking-wider">
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#F9B233]/20 border-l-2 border-[#F9B233] rounded-lg text-gray-900 text-xs font-bold uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5 text-[#134038]" />
           <span>Planes y Membresías</span>
         </div>
@@ -216,7 +216,7 @@ function PremiumContent() {
       {/* Mercado Pago Checkout Return / Verification Banner */}
       {verificationState && (
         <div
-          className={`p-4 border-l-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+          className={`p-4 border-l-4 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
             verificationState.status === 'active'
               ? 'bg-emerald-50 border-[#134038] text-emerald-950'
               : verificationState.status === 'pending' || verificationState.status === 'checking'
@@ -252,7 +252,7 @@ function PremiumContent() {
             <button
               type="button"
               onClick={() => handleVerifyWithMercadoPago()}
-              className="px-4 py-2 bg-[#134038] hover:bg-[#0f332c] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0 self-start sm:self-auto"
+              className="px-4 py-2 bg-[#134038] hover:bg-[#0f332c] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer shrink-0 self-start sm:self-auto"
             >
               Volver a consultar estado
             </button>
@@ -262,7 +262,7 @@ function PremiumContent() {
 
       {/* Pending MP checkout banner if user has a previous pending preapproval without URL param */}
       {!verificationState && hasPendingMpCheckout && (
-        <div className="p-4 bg-amber-50 border-l-4 border-[#F9B233] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 bg-amber-50 border-l-4 border-[#F9B233] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs text-amber-950 space-y-0.5">
             <div className="font-bold">Tenés un checkout de Mercado Pago pendiente de verificación</div>
             <p>
@@ -272,7 +272,7 @@ function PremiumContent() {
           <button
             type="button"
             onClick={() => handleVerifyWithMercadoPago(subscription.mp_preapproval_id)}
-            className="px-4 py-2 bg-[#134038] hover:bg-[#0f332c] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0 self-start sm:self-auto"
+            className="px-4 py-2 bg-[#134038] hover:bg-[#0f332c] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer shrink-0 self-start sm:self-auto"
           >
             Verificar pago ahora
           </button>
@@ -281,14 +281,14 @@ function PremiumContent() {
 
       {/* Sync / Error notices */}
       {isAuthenticated && subscriptionError && (
-        <div className="p-4 bg-amber-50 border-l-4 border-amber-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 bg-amber-50 border-l-4 border-amber-600 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-xs text-amber-900">
             <strong>No pudimos verificar tu plan actual:</strong> {subscriptionError}
           </div>
           <button
             type="button"
             onClick={retrySubscription}
-            className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer shrink-0 self-start sm:self-auto"
+            className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer shrink-0 self-start sm:self-auto"
           >
             Reintentar
           </button>
@@ -296,12 +296,12 @@ function PremiumContent() {
       )}
 
       {limitsError && (
-        <div className="p-4 bg-amber-50 border-l-4 border-amber-600 flex items-center justify-between gap-3">
+        <div className="p-4 bg-amber-50 border-l-4 border-amber-600 rounded-lg flex items-center justify-between gap-3">
           <span className="text-xs text-amber-900">{limitsError}</span>
           <button
             type="button"
             onClick={retrySubscription}
-            className="px-3 py-1 bg-amber-700 text-white text-xs font-semibold uppercase cursor-pointer shrink-0"
+            className="px-3 py-1 bg-amber-700 text-white text-xs font-semibold uppercase rounded-lg cursor-pointer shrink-0"
           >
             Reintentar
           </button>
@@ -310,7 +310,7 @@ function PremiumContent() {
 
       {/* Checkout Error / Fallback Link */}
       {checkoutError && (
-        <div className="p-4 bg-red-50 border-l-4 border-[#A3195B] text-red-950 text-xs flex items-start justify-between gap-4">
+        <div className="p-4 bg-red-50 border-l-4 border-[#A3195B] rounded-lg text-red-950 text-xs flex items-start justify-between gap-4">
           <div>
             <strong>No pudimos iniciar el checkout:</strong> {checkoutError}
           </div>
@@ -325,13 +325,13 @@ function PremiumContent() {
       )}
 
       {fallbackInitPoint && (
-        <div className="p-4 bg-[#134038] text-white text-xs border-l-4 border-[#F9B233] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 bg-[#134038] text-white text-xs border-l-4 border-[#F9B233] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span>
             Si no fuiste redirigido automáticamente a Mercado Pago, podés continuar desde este enlace seguro:
           </span>
           <a
             href={fallbackInitPoint}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F9B233] text-gray-950 font-bold uppercase tracking-wider shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F9B233] text-gray-950 font-bold uppercase tracking-wider rounded-lg shrink-0 self-start sm:self-auto"
           >
             <span>Ir a Mercado Pago</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -342,7 +342,7 @@ function PremiumContent() {
       {/* Plan Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 pt-4">
         {/* FREE PLAN CARD */}
-        <div className="bg-white border-2 border-gray-300 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+        <div className="bg-white border-2 border-gray-300 rounded-[10px] p-6 sm:p-8 flex flex-col justify-between space-y-6">
           <div className="space-y-5">
             <div className="flex justify-between items-start gap-4">
               <div>
@@ -417,7 +417,7 @@ function PremiumContent() {
           </div>
 
           <div className="pt-4 border-t border-gray-200">
-            <div className="py-2.5 px-4 bg-gray-100 text-gray-700 text-xs font-semibold uppercase tracking-wider text-center">
+            <div className="py-2.5 px-4 bg-gray-100 text-gray-700 text-xs font-semibold uppercase tracking-wider rounded-lg text-center">
               {!isAuthenticated
                 ? 'Plan Inicial Gratuito'
                 : isVerifyingUserPlan
@@ -432,8 +432,8 @@ function PremiumContent() {
         </div>
 
         {/* PREMIUM PLAN CARD */}
-        <div className="bg-white border-2 border-[#134038] shadow-lg p-6 sm:p-8 flex flex-col justify-between space-y-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 bg-[#A3195B] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1">
+        <div className="bg-white border-2 border-[#134038] rounded-[10px] shadow-lg p-6 sm:p-8 flex flex-col justify-between space-y-6 relative overflow-hidden">
+          <div className="absolute top-0 right-0 bg-[#A3195B] text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-bl-lg">
             Recomendado para autores
           </div>
 
@@ -517,25 +517,25 @@ function PremiumContent() {
 
           <div className="pt-4 border-t border-gray-200 space-y-2.5">
             {isVerifyingUserPlan ? (
-              <div className="py-3 px-4 bg-gray-100 text-gray-600 text-xs font-bold uppercase tracking-wider text-center">
+              <div className="py-3 px-4 bg-gray-100 text-gray-600 text-xs font-bold uppercase tracking-wider rounded-lg text-center">
                 Verificando tu suscripción...
               </div>
             ) : isAuthenticated && subscriptionError ? (
               <button
                 type="button"
                 onClick={retrySubscription}
-                className="w-full py-3.5 px-6 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer text-center"
+                className="w-full py-3.5 px-6 bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer text-center"
               >
                 Reintentar verificación de plan
               </button>
             ) : isPremium ? (
               <div className="space-y-2">
-                <div className="py-3 px-4 bg-[#134038] text-white text-xs font-bold uppercase tracking-wider text-center">
+                <div className="py-3 px-4 bg-[#134038] text-white text-xs font-bold uppercase tracking-wider rounded-lg text-center">
                   ✓ Plan Activo en tu Cuenta
                 </div>
                 <Link
                   href="/profile?tab=plan"
-                  className="block w-full py-2.5 px-4 border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-semibold uppercase tracking-wider text-center transition-colors"
+                  className="block w-full py-2.5 px-4 border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-semibold uppercase tracking-wider rounded-lg text-center transition-colors"
                 >
                   Administrar suscripción en Mi Plan
                 </Link>
@@ -546,7 +546,7 @@ function PremiumContent() {
                   type="button"
                   onClick={handleSubscribeClick}
                   disabled={isCreatingCheckout}
-                  className="w-full py-3.5 px-6 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer text-center flex items-center justify-center gap-2"
+                  className="w-full py-3.5 px-6 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer text-center flex items-center justify-center gap-2"
                 >
                   {isCreatingCheckout ? (
                     <>
@@ -570,7 +570,7 @@ function PremiumContent() {
       </div>
 
       {/* Detailed Limits Comparison Table */}
-      <div className="bg-white border border-gray-300 p-6 sm:p-8 space-y-6">
+      <div className="bg-white border border-gray-300 rounded-[10px] overflow-hidden p-6 sm:p-8 space-y-6">
         <div className="space-y-1">
           <h3 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
             Tabla comparativa de recursos
@@ -657,7 +657,7 @@ function PremiumContent() {
 
       {/* Values & Philosophy section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4">
-        <div className="bg-white border border-gray-300 p-6 space-y-3">
+        <div className="bg-white border border-gray-300 rounded-[10px] p-6 space-y-3">
           <BookOpen className="w-6 h-6 text-[#134038]" />
           <h4 className="text-base font-bold text-gray-900">Lectura sin barreras</h4>
           <p className="text-xs text-gray-600 leading-relaxed">
@@ -666,7 +666,7 @@ function PremiumContent() {
           </p>
         </div>
 
-        <div className="bg-white border border-gray-300 p-6 space-y-3">
+        <div className="bg-white border border-gray-300 rounded-[10px] p-6 space-y-3">
           <Layers className="w-6 h-6 text-[#A3195B]" />
           <h4 className="text-base font-bold text-gray-900">Tu contenido siempre tuyo</h4>
           <p className="text-xs text-gray-600 leading-relaxed">
@@ -674,7 +674,7 @@ function PremiumContent() {
           </p>
         </div>
 
-        <div className="bg-white border border-gray-300 p-6 space-y-3">
+        <div className="bg-white border border-gray-300 rounded-[10px] p-6 space-y-3">
           <Shield className="w-6 h-6 text-[#134038]" />
           <h4 className="text-base font-bold text-gray-900">Suscripción segura</h4>
           <p className="text-xs text-gray-600 leading-relaxed">

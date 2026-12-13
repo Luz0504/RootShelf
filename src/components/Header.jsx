@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRootShelf } from '../context/RootShelfContext';
@@ -28,7 +28,83 @@ export function Header() {
   } = useRootShelf();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMenuMounted, setIsMenuMounted] = useState(false);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const notificationsRef = useRef(null);
+
+  // Manage smooth mount + enter/exit transitions for the navigation drawer
+  useEffect(() => {
+    let raf1 = null;
+    let raf2 = null;
+    let unmountTimer = null;
+
+    if (isMenuOpen) {
+      setIsMenuMounted(true);
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setIsMenuVisible(true);
+        });
+      });
+    } else {
+      setIsMenuVisible(false);
+      unmountTimer = window.setTimeout(() => {
+        setIsMenuMounted(false);
+      }, 270);
+    }
+
+    return () => {
+      if (raf1 !== null) window.cancelAnimationFrame(raf1);
+      if (raf2 !== null) window.cancelAnimationFrame(raf2);
+      if (unmountTimer !== null) window.clearTimeout(unmountTimer);
+    };
+  }, [isMenuOpen]);
+
+  // Lock background scroll while drawer is open & close on Escape
+  useEffect(() => {
+    if (!isMenuMounted) return undefined;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    if (isMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isMenuMounted, isMenuOpen]);
+
+  // Close notifications popover on outside click or Escape
+  useEffect(() => {
+    if (!showNotifications) return undefined;
+
+    const handleMouseDown = (e) => {
+      if (notificationsRef.current && !notificationsRef.current.contains(e.target)) {
+        setShowNotifications(false);
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setShowNotifications(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showNotifications]);
 
   const handleProtectedNavigation = (path) => {
     setIsMenuOpen(false);
@@ -53,6 +129,15 @@ export function Header() {
     }
   };
 
+  const drawerStaggerClass = `transition-[opacity,transform] duration-220 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+    isMenuVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-3'
+  }`;
+
+  const getDrawerStaggerStyle = (step) =>
+    isMenuVisible
+      ? { transitionDelay: `${30 + step * 24}ms` }
+      : { transitionDelay: '0ms' };
+
   return (
     <>
       {/* Top Navbar: Clean, modern, balanced layout with brand colors */}
@@ -61,17 +146,19 @@ export function Header() {
         <div className="flex items-center gap-2 sm:gap-4 md:gap-6 shrink-0">
           <button
             type="button"
-            onClick={() => setIsMenuOpen(true)}
-            className="w-10 h-10 -ml-1 sm:ml-0 flex items-center justify-center text-white hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
-            title="Abrir menú de navegación"
-            aria-label="Abrir menú"
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            className="w-10 h-10 -ml-1 sm:ml-0 rounded-lg flex items-center justify-center text-white hover:text-[#F9B233] hover:bg-white/10 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
+            title={isMenuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
+            aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={isMenuOpen}
+            aria-controls="rootshelf-nav-drawer"
           >
-            <BurgerMenuIcon className="w-6 h-6 text-white" />
+            <BurgerMenuIcon isOpen={isMenuOpen} className="w-6 h-6 text-white" />
           </button>
 
           <Link
             href="/"
-            className="flex items-center hover:opacity-90 active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
+            className="flex items-center rounded-md hover:opacity-90 active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
             title="RootShelf - Inicio"
           >
             <RootShelfLogo className="h-7 sm:h-7.5 md:h-8.5 w-auto" />
@@ -89,13 +176,13 @@ export function Header() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar historias, autores o géneros..."
-              className="w-full h-9 pl-9 pr-8 bg-white text-gray-900 placeholder-gray-500 text-sm focus:outline-none border-0 focus:ring-2 focus:ring-[#F9B233] transition-all duration-150 shadow-inner"
+              className="w-full h-9 pl-9 pr-8 rounded-lg bg-white text-gray-900 placeholder-gray-500 text-sm focus:outline-none border-0 focus:ring-2 focus:ring-[#F9B233] transition-all duration-150 shadow-inner"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 text-gray-400 hover:text-gray-700 text-xs font-bold p-1 cursor-pointer"
+                className="absolute right-2 rounded-md text-gray-400 hover:text-gray-700 text-xs font-bold p-1 cursor-pointer"
                 title="Limpiar búsqueda"
               >
                 ✕
@@ -106,32 +193,33 @@ export function Header() {
 
         {/* Right Actions: Notifications & User profile */}
         <div className="flex items-center gap-1 sm:gap-2 md:gap-3 shrink-0">
-
           {/* Notifications Button */}
-          <div className="relative">
+          <div ref={notificationsRef} className="relative">
             <button
               type="button"
               onClick={() => {
                 if (!isAuthenticated) {
                   setShowAuthPrompt(true);
                 } else {
-                  setShowNotifications(!showNotifications);
+                  setShowNotifications((prev) => !prev);
                 }
               }}
-              className="w-10 h-10 flex items-center justify-center text-white hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
+              className="w-10 h-10 rounded-lg flex items-center justify-center text-white hover:text-[#F9B233] hover:bg-white/10 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
               title="Notificaciones"
               aria-label="Notificaciones"
+              aria-expanded={showNotifications}
             >
               <NotificationBellIcon className="w-5 h-5" />
             </button>
             {showNotifications && isAuthenticated && (
-              <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-32px)] bg-white text-gray-800 shadow-xl border border-gray-300 p-3 z-50 animate-in fade-in slide-in-from-top-1">
+              <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-32px)] rounded-[10px] bg-white text-gray-800 shadow-xl border border-gray-300 p-3 z-50">
                 <div className="text-xs font-bold text-[#134038] mb-2 uppercase tracking-wide border-b border-gray-200 pb-1.5 flex items-center justify-between">
                   <span>Notificaciones</span>
                   <button
                     type="button"
                     onClick={() => setShowNotifications(false)}
-                    className="text-gray-400 hover:text-black font-bold text-xs p-0.5"
+                    className="rounded-md text-gray-400 hover:text-black font-bold text-xs p-0.5 cursor-pointer"
+                    aria-label="Cerrar notificaciones"
                   >
                     ✕
                   </button>
@@ -145,7 +233,7 @@ export function Header() {
           {isAuthenticated ? (
             <Link
               href="/profile"
-              className="flex items-center gap-2 h-10 px-1.5 sm:px-2.5 text-white hover:text-[#F9B233] hover:bg-white/5 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
+              className="flex items-center gap-2 h-10 px-1.5 sm:px-2.5 rounded-lg text-white hover:text-[#F9B233] hover:bg-white/10 active:scale-95 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer"
               title={`Perfil de ${currentUser.username}`}
               aria-label="Mi Perfil"
             >
@@ -158,7 +246,7 @@ export function Header() {
                   />
                 </div>
               ) : (
-                <div className="w-7 h-7 bg-[#A3195B] flex items-center justify-center text-white text-xs font-bold shrink-0">
+                <div className="w-7 h-7 rounded-md bg-[#A3195B] flex items-center justify-center text-white text-xs font-bold shrink-0">
                   {currentUser.username ? currentUser.username[0].toUpperCase() : 'U'}
                 </div>
               )}
@@ -169,7 +257,7 @@ export function Header() {
           ) : (
             <Link
               href="/register"
-              className="h-8 md:h-9 px-2.5 sm:px-3.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-150 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer shrink-0"
+              className="h-8 md:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all duration-150 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] cursor-pointer shrink-0"
               title="Iniciar sesión en RootShelf"
             >
               <UserIcon className="w-3.5 h-3.5" />
@@ -180,35 +268,47 @@ export function Header() {
         </div>
       </header>
 
-      {/* Mobile & Tablet Drawer Menu */}
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          {/* Backdrop with click-outside to close */}
+      {/* Mobile, Tablet & Desktop Drawer Menu with smooth enter/exit & staggered reveal */}
+      {isMenuMounted && (
+        <div
+          id="rootshelf-nav-drawer"
+          className="fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menú de navegación"
+        >
+          {/* Backdrop with smooth fade in/out */}
           <div
-            className="fixed inset-0 bg-black/60 transition-opacity duration-200"
+            className={`fixed inset-0 bg-black/60 transition-opacity duration-250 ease-out motion-reduce:transition-none ${
+              isMenuVisible ? 'opacity-100' : 'opacity-0'
+            }`}
             onClick={() => setIsMenuOpen(false)}
             aria-hidden="true"
           />
 
-          {/* Drawer container: Rectilinear geometry, clean brand border */}
-          <div className="relative w-80 max-w-[85vw] bg-white text-gray-800 shadow-2xl z-50 flex flex-col h-full border-r-2 border-[#134038] overflow-hidden animate-in slide-in-from-left duration-200">
-            {/* Drawer Top Header: Logo + Close Button */}
+          {/* Drawer container: Smooth slide-in/slide-out & subtle outer right-edge radius */}
+          <div
+            className={`relative w-80 max-w-[85vw] rounded-r-[10px] bg-white text-gray-800 shadow-2xl z-50 flex flex-col h-full border-r-2 border-[#134038] overflow-hidden transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              isMenuVisible ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            {/* Drawer Top Header: Logo + Animated Burger/Close Button */}
             <div className="p-3.5 sm:p-4 bg-[#134038] text-white flex items-center justify-between shrink-0 border-b border-[#0d2a25]">
               <Link
                 href="/"
                 onClick={() => setIsMenuOpen(false)}
-                className="flex items-center"
+                className="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233]"
               >
                 <RootShelfLogo className="h-7 w-auto" />
               </Link>
               <button
                 type="button"
                 onClick={() => setIsMenuOpen(false)}
-                className="w-10 h-10 flex items-center justify-center text-white hover:text-[#F9B233] hover:bg-white/10 active:scale-95 transition-all cursor-pointer text-lg font-bold"
+                className="w-10 h-10 rounded-lg flex items-center justify-center text-white hover:text-[#F9B233] hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                 aria-label="Cerrar menú"
                 title="Cerrar menú"
               >
-                ✕
+                <BurgerMenuIcon isOpen={isMenuVisible} className="w-6 h-6 text-white" />
               </button>
             </div>
 
@@ -216,23 +316,28 @@ export function Header() {
             <div className="flex-1 overflow-y-auto divide-y divide-gray-200">
               {/* Main Navigation Links */}
               <nav className="p-3 space-y-1">
-                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                <div
+                  style={getDrawerStaggerStyle(0)}
+                  className={`px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 ${drawerStaggerClass}`}
+                >
                   Explorar y Lectura
                 </div>
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(1)}
                   onClick={() => {
                     router.push('/');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Inicio / Catálogo</span>
                 </button>
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(2)}
                   onClick={() => {
                     if (!isAuthenticated) {
                       setIsMenuOpen(false);
@@ -242,7 +347,7 @@ export function Header() {
                       setIsMenuOpen(false);
                     }
                   }}
-                  className="w-full text-left px-3 py-2.5 text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Favoritos y Leídos</span>
                   {!isAuthenticated && <span className="text-[10px] text-gray-400">🔒</span>}
@@ -250,22 +355,23 @@ export function Header() {
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(3)}
                   onClick={() => {
                     router.push('/premium');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 text-sm font-bold text-[#134038] hover:bg-[#F9B233]/20 active:bg-[#F9B233]/30 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-bold text-[#134038] hover:bg-[#F9B233]/20 active:bg-[#F9B233]/30 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span className="flex items-center gap-1.5">
                     <span className="text-[#F9B233]">★</span>
                     <span>RootShelf Premium</span>
                   </span>
                   {isAuthenticated && isPremium ? (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-950 bg-[#F9B233] px-2 py-0.5">
+                    <span className="rounded-md text-[10px] font-bold uppercase tracking-wider text-gray-950 bg-[#F9B233] px-2 py-0.5">
                       Activo
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-[#A3195B] px-2 py-0.5">
+                    <span className="rounded-md text-[10px] font-bold uppercase tracking-wider text-white bg-[#A3195B] px-2 py-0.5">
                       Planes
                     </span>
                   )}
@@ -274,12 +380,16 @@ export function Header() {
 
               {/* Writing & Workspace Section */}
               <div className="p-3 space-y-1">
-                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                <div
+                  style={getDrawerStaggerStyle(4)}
+                  className={`px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 ${drawerStaggerClass}`}
+                >
                   Creación y Escritura
                 </div>
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(5)}
                   onClick={() => {
                     if (!isAuthenticated) {
                       setIsMenuOpen(false);
@@ -289,18 +399,19 @@ export function Header() {
                       setIsMenuOpen(false);
                     }
                   }}
-                  className="w-full text-left px-3 py-2.5 text-sm font-semibold text-[#A3195B] hover:bg-[#A3195B]/10 active:bg-[#A3195B]/20 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-[#A3195B] hover:bg-[#A3195B]/10 active:bg-[#A3195B]/20 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>+ Crear Nueva Historia</span>
                 </button>
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(6)}
                   onClick={() => {
                     router.push('/profile?tab=escritos');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Mis Historias Escritas</span>
                   {!isAuthenticated && <span className="text-[10px] text-gray-400">🔒</span>}
@@ -308,11 +419,12 @@ export function Header() {
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(7)}
                   onClick={() => {
                     router.push('/profile?tab=trabajo');
                     setIsMenuOpen(false);
                   }}
-                  className="w-full text-left px-3 py-2.5 text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-800 hover:bg-[#EFEFEF] hover:text-[#A3195B] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Área de Trabajo</span>
                   {!isAuthenticated && <span className="text-[10px] text-gray-400">🔒</span>}
@@ -321,14 +433,18 @@ export function Header() {
 
               {/* Lore Workshop Section */}
               <div className="p-3 space-y-1">
-                <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                <div
+                  style={getDrawerStaggerStyle(8)}
+                  className={`px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 ${drawerStaggerClass}`}
+                >
                   Taller de Lore
                 </div>
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(9)}
                   onClick={() => handleProtectedNavigation('/characters')}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-[#EFEFEF] hover:text-[#134038] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-[#EFEFEF] hover:text-[#134038] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Personajes</span>
                   {!isAuthenticated && <span className="text-[10px] text-gray-400">🔒</span>}
@@ -336,8 +452,9 @@ export function Header() {
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(10)}
                   onClick={() => handleProtectedNavigation('/places')}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-[#EFEFEF] hover:text-[#134038] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-[#EFEFEF] hover:text-[#134038] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Lugares</span>
                   {!isAuthenticated && <span className="text-[10px] text-gray-400">🔒</span>}
@@ -345,8 +462,9 @@ export function Header() {
 
                 <button
                   type="button"
+                  style={getDrawerStaggerStyle(11)}
                   onClick={() => handleProtectedNavigation('/objects')}
-                  className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-[#EFEFEF] hover:text-[#134038] active:bg-gray-200 transition-colors cursor-pointer flex items-center justify-between"
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-[#EFEFEF] hover:text-[#134038] active:bg-gray-200 cursor-pointer flex items-center justify-between ${drawerStaggerClass}`}
                 >
                   <span>Objetos</span>
                   {!isAuthenticated && <span className="text-[10px] text-gray-400">🔒</span>}
@@ -355,7 +473,10 @@ export function Header() {
             </div>
 
             {/* User Session Footer inside Drawer */}
-            <div className="p-4 border-t border-gray-300 bg-gray-50 space-y-3 shrink-0">
+            <div
+              style={getDrawerStaggerStyle(12)}
+              className={`p-4 border-t border-gray-300 bg-gray-50 space-y-3 shrink-0 ${drawerStaggerClass}`}
+            >
               {isAuthenticated ? (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5">
@@ -368,7 +489,7 @@ export function Header() {
                         />
                       </div>
                     ) : (
-                      <div className="w-8 h-8 bg-[#A3195B] flex items-center justify-center text-white text-xs font-bold shrink-0">
+                      <div className="w-8 h-8 rounded-md bg-[#A3195B] flex items-center justify-center text-white text-xs font-bold shrink-0">
                         {currentUser.username ? currentUser.username[0].toUpperCase() : 'U'}
                       </div>
                     )}
@@ -378,19 +499,19 @@ export function Header() {
                           {currentUser.username}
                         </span>
                         {isLoadingSubscription && !planTier ? (
-                          <span className="px-1.5 py-0.5 bg-gray-200 text-gray-600 text-[9px] font-semibold uppercase tracking-wider shrink-0">
+                          <span className="rounded-md px-1.5 py-0.5 bg-gray-200 text-gray-600 text-[9px] font-semibold uppercase tracking-wider shrink-0">
                             ...
                           </span>
                         ) : subscriptionError ? (
-                          <span className="px-1.5 py-0.5 bg-amber-100 text-amber-800 text-[9px] font-semibold uppercase tracking-wider shrink-0">
+                          <span className="rounded-md px-1.5 py-0.5 bg-amber-100 text-amber-800 text-[9px] font-semibold uppercase tracking-wider shrink-0">
                             !
                           </span>
                         ) : isPremium ? (
-                          <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[9px] font-bold uppercase tracking-wider shrink-0">
+                          <span className="rounded-md px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[9px] font-bold uppercase tracking-wider shrink-0">
                             ★ Premium
                           </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 bg-gray-200 text-gray-700 text-[9px] font-semibold uppercase tracking-wider shrink-0">
+                          <span className="rounded-md px-1.5 py-0.5 bg-gray-200 text-gray-700 text-[9px] font-semibold uppercase tracking-wider shrink-0">
                             Free
                           </span>
                         )}
@@ -408,14 +529,14 @@ export function Header() {
                         setIsMenuOpen(false);
                         router.push('/profile?tab=plan');
                       }}
-                      className="py-2 px-1 bg-white border border-[#134038] text-[#134038] hover:bg-[#134038]/10 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer text-center truncate"
+                      className="py-2 px-1 rounded-lg bg-white border border-[#134038] text-[#134038] hover:bg-[#134038]/10 text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer text-center truncate"
                     >
                       Mi Plan
                     </button>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="py-2 px-1 bg-[#A3195B] hover:bg-[#8d144e] active:scale-[0.98] text-white text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer text-center truncate"
+                      className="py-2 px-1 rounded-lg bg-[#A3195B] hover:bg-[#8d144e] active:scale-[0.98] text-white text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer text-center truncate"
                     >
                       Salir
                     </button>
@@ -432,7 +553,7 @@ export function Header() {
                       setIsMenuOpen(false);
                       router.push('/register');
                     }}
-                    className="w-full py-2.5 px-3 bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer text-center shadow-xs"
+                    className="w-full py-2.5 px-3 rounded-lg bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer text-center shadow-xs"
                   >
                     Iniciar sesión / Registrarse
                   </button>

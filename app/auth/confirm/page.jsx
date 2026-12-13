@@ -130,7 +130,7 @@ function AuthConfirmContent() {
   return (
     <div className="min-h-[calc(100vh-56px)] bg-[#EFEFEF] text-gray-900 flex flex-col font-sans">
       <main className="flex-1 flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-[500px] bg-white border border-gray-300 shadow-sm p-8 text-center space-y-6">
+        <div className="w-full max-w-[500px] bg-white border border-gray-300 rounded-[10px] shadow-sm p-8 text-center space-y-6">
           {status === 'processing' && (
             <div className="space-y-4">
               <div className="w-14 h-14 mx-auto border-4 border-[#134038]/20 border-t-[#134038] rounded-full animate-spin" />
@@ -154,13 +154,13 @@ function AuthConfirmContent() {
               <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
                 <Link
                   href="/"
-                  className="inline-flex items-center justify-center px-6 py-2.5 bg-[#134038] hover:bg-[#0e2f29] active:scale-[0.98] text-white text-sm font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center px-6 py-2.5 bg-[#134038] hover:bg-[#0e2f29] active:scale-[0.98] text-white text-sm font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
                 >
                   Ir a la Biblioteca
                 </Link>
                 <Link
                   href="/profile"
-                  className="inline-flex items-center justify-center px-6 py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 text-sm font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center px-6 py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 text-sm font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
                 >
                   Ver Mi Perfil
                 </Link>
@@ -181,13 +181,13 @@ function AuthConfirmContent() {
               <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
                 <Link
                   href="/register?mode=login"
-                  className="inline-flex items-center justify-center px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-sm font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-sm font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
                 >
                   Ir a Iniciar Sesión
                 </Link>
                 <Link
                   href="/"
-                  className="inline-flex items-center justify-center px-6 py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 text-sm font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center px-6 py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 text-sm font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
                 >
                   Volver al Inicio
                 </Link>

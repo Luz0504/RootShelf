@@ -175,7 +175,7 @@ function RegisterContent() {
 
           {/* Success Banner */}
           {successNotice && (
-            <div className="mb-6 p-4 bg-[#134038]/10 border-l-4 border-[#134038] text-[#134038] text-sm flex items-start justify-between">
+            <div className="mb-6 p-4 bg-[#134038]/10 border-l-4 border-[#134038] rounded-lg text-[#134038] text-sm flex items-start justify-between">
               <span>{successNotice}</span>
               <button
                 type="button"
@@ -189,7 +189,7 @@ function RegisterContent() {
 
           {/* Error Banner */}
           {currentError && (
-            <div className="mb-6 p-4 bg-[#A3195B]/10 border-l-4 border-[#A3195B] text-[#A3195B] text-sm flex items-start justify-between">
+            <div className="mb-6 p-4 bg-[#A3195B]/10 border-l-4 border-[#A3195B] rounded-lg text-[#A3195B] text-sm flex items-start justify-between">
               <span>{currentError}</span>
               <button
                 type="button"
@@ -203,7 +203,7 @@ function RegisterContent() {
 
           {showEmailSent ? (
             /* EMAIL CONFIRMATION REQUIRED NOTICE */
-            <div className="bg-white border border-gray-300 p-8 shadow-xs text-center space-y-5">
+            <div className="bg-white border border-gray-300 rounded-[10px] p-8 shadow-xs text-center space-y-5">
               <div className="w-16 h-16 mx-auto bg-[#134038]/10 text-[#134038] flex items-center justify-center rounded-full text-2xl font-bold">
                 ✉
               </div>
@@ -223,7 +223,7 @@ function RegisterContent() {
                     setMode('login');
                     setLoginIdentifier(registeredEmail);
                   }}
-                  className="px-6 py-2.5 bg-[#134038] hover:bg-[#0e2f29] active:scale-[0.98] text-white font-semibold text-sm transition-colors cursor-pointer uppercase tracking-wider"
+                  className="px-6 py-2.5 bg-[#134038] hover:bg-[#0e2f29] active:scale-[0.98] text-white font-semibold text-sm rounded-lg transition-colors cursor-pointer uppercase tracking-wider"
                 >
                   Ir al inicio de sesión
                 </button>
@@ -251,7 +251,7 @@ function RegisterContent() {
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
                     placeholder="tu@correo.com"
-                    className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                    className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                   />
                 </div>
 
@@ -270,7 +270,7 @@ function RegisterContent() {
                   <button
                     type="submit"
                     disabled={resetSubmitting}
-                    className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-sm transition-colors cursor-pointer uppercase tracking-wider min-h-[44px]"
+                    className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-sm rounded-lg transition-colors cursor-pointer uppercase tracking-wider min-h-[44px]"
                   >
                     <span>{resetSubmitting ? 'Enviando...' : 'Enviar enlace'}</span>
                     <ArrowBackIcon className="w-5 h-5 text-white rotate-180" />
@@ -296,7 +296,7 @@ function RegisterContent() {
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
                     placeholder="tu@correo.com"
-                    className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                    className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                   />
                 </div>
 
@@ -311,14 +311,14 @@ function RegisterContent() {
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Tu contraseña..."
-                      className="w-full h-10 pl-3 pr-10 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                      className="w-full h-10 pl-3 pr-10 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowLoginPassword((prev) => !prev)}
                       aria-label={showLoginPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
                       title={showLoginPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                      className="absolute right-0 top-0 h-10 w-10 flex items-center justify-center text-gray-800 hover:text-[#134038] transition-colors cursor-pointer"
+                      className="absolute right-0 top-0 h-10 w-10 rounded-r-lg flex items-center justify-center text-gray-800 hover:text-[#134038] transition-colors cursor-pointer"
                     >
                       {showLoginPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -358,7 +358,7 @@ function RegisterContent() {
                   <button
                     type="submit"
                     disabled={isSubmitting || authLoading}
-                    className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-sm transition-colors cursor-pointer uppercase tracking-wider min-h-[44px]"
+                    className="flex items-center justify-center gap-2 px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-sm rounded-lg transition-colors cursor-pointer uppercase tracking-wider min-h-[44px]"
                   >
                     <span>{isSubmitting || authLoading ? 'Ingresando...' : 'Ingresar'}</span>
                     <ArrowBackIcon className="w-5 h-5 text-white rotate-180" />
@@ -385,7 +385,7 @@ function RegisterContent() {
                       required
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                      className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                     />
                   </div>
 
@@ -398,7 +398,7 @@ function RegisterContent() {
                       required
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                      className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                     />
                   </div>
 
@@ -412,7 +412,7 @@ function RegisterContent() {
                           required
                           value={birthDay}
                           onChange={(e) => setBirthDay(e.target.value)}
-                          className="w-full h-10 sm:h-11 px-2 sm:px-4 pr-6 sm:pr-9 bg-[#A6A6A6] text-gray-900 text-xs sm:text-base appearance-none focus:outline-none cursor-pointer"
+                          className="w-full h-10 sm:h-11 px-2 sm:px-4 pr-6 sm:pr-9 bg-[#A6A6A6] text-gray-900 rounded-lg text-xs sm:text-base appearance-none focus:outline-none cursor-pointer"
                         >
                           <option value="">Día</option>
                           {DAYS.map((d) => (
@@ -437,7 +437,7 @@ function RegisterContent() {
                           required
                           value={birthMonth}
                           onChange={(e) => setBirthMonth(e.target.value)}
-                          className="w-full h-10 sm:h-11 px-2 sm:px-4 pr-6 sm:pr-9 bg-[#A6A6A6] text-gray-900 text-xs sm:text-base appearance-none focus:outline-none cursor-pointer"
+                          className="w-full h-10 sm:h-11 px-2 sm:px-4 pr-6 sm:pr-9 bg-[#A6A6A6] text-gray-900 rounded-lg text-xs sm:text-base appearance-none focus:outline-none cursor-pointer"
                         >
                           <option value="">Mes</option>
                           {MONTHS.map((m) => (
@@ -462,7 +462,7 @@ function RegisterContent() {
                           required
                           value={birthYear}
                           onChange={(e) => setBirthYear(e.target.value)}
-                          className="w-full h-10 sm:h-11 px-2 sm:px-4 pr-6 sm:pr-9 bg-[#A6A6A6] text-gray-900 text-xs sm:text-base appearance-none focus:outline-none cursor-pointer"
+                          className="w-full h-10 sm:h-11 px-2 sm:px-4 pr-6 sm:pr-9 bg-[#A6A6A6] text-gray-900 rounded-lg text-xs sm:text-base appearance-none focus:outline-none cursor-pointer"
                         >
                           <option value="">Año</option>
                           {YEARS.map((y) => (
@@ -493,7 +493,7 @@ function RegisterContent() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                      className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                     />
                   </div>
 
@@ -511,7 +511,7 @@ function RegisterContent() {
 
                     <button
                       type="submit"
-                      className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#134038] hover:bg-[#0e2c26] text-white font-semibold text-sm transition-colors cursor-pointer min-h-[44px]"
+                      className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#134038] hover:bg-[#0e2c26] text-white font-semibold text-sm rounded-lg transition-colors cursor-pointer min-h-[44px]"
                     >
                       <span>Continuar</span>
                       <ArrowBackIcon className="w-5 h-5 text-white rotate-180" />
@@ -530,7 +530,7 @@ function RegisterContent() {
                       required
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      className="w-full h-9 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                      className="w-full h-9 px-3 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                     />
                   </div>
 
@@ -544,14 +544,14 @@ function RegisterContent() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full h-9 pl-3 pr-10 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                        className="w-full h-9 pl-3 pr-10 bg-[#A6A6A6] text-gray-900 rounded-lg focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowRegisterPassword((prev) => !prev)}
                         aria-label={showRegisterPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
                         title={showRegisterPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                        className="absolute right-0 top-0 h-9 w-10 flex items-center justify-center text-gray-800 hover:text-[#134038] transition-colors cursor-pointer"
+                        className="absolute right-0 top-0 h-9 w-10 rounded-r-lg flex items-center justify-center text-gray-800 hover:text-[#134038] transition-colors cursor-pointer"
                       >
                         {showRegisterPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -577,7 +577,7 @@ function RegisterContent() {
                     <button
                       type="submit"
                       disabled={isSubmitting || authLoading}
-                      className="flex items-center gap-2 text-[#134038] hover:opacity-80 font-normal text-base transition-opacity cursor-pointer disabled:opacity-60"
+                      className="flex items-center gap-2 text-[#134038] hover:opacity-80 font-normal text-base rounded-lg transition-opacity cursor-pointer disabled:opacity-60"
                     >
                       <span>
                         {isSubmitting || authLoading ? 'Registrando...' : 'Finalizar y entrar'}

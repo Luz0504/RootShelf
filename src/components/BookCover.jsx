@@ -83,7 +83,7 @@ export function BookCover({
 
   if (hasValidImage) {
     return (
-      <div className={`relative w-full h-full overflow-hidden ${className}`}>
+      <div className={`relative w-full h-full rounded-lg overflow-hidden ${className}`}>
         <img
           src={coverUrl}
           alt={title}
@@ -98,7 +98,7 @@ export function BookCover({
   // Elegant Editorial Fallback Cover
   return (
     <div
-      className={`relative w-full h-full overflow-hidden flex flex-row select-none ${palette.bg} ${className}`}
+      className={`relative w-full h-full rounded-lg overflow-hidden flex flex-row select-none ${palette.bg} ${className}`}
       aria-label={`Portada de ${title}`}
     >
       {/* Book spine simulation (left strip with binding line) */}
@@ -128,7 +128,7 @@ export function BookCover({
         <div className="relative z-10">
           {genre ? (
             <span
-              className={`inline-block px-1.5 py-0.5 text-[8.5px] sm:text-[9.5px] font-semibold uppercase tracking-wider ${palette.tagBg} border border-white/15 line-clamp-1 max-w-full`}
+              className={`inline-block rounded-md px-1.5 py-0.5 text-[8.5px] sm:text-[9.5px] font-semibold uppercase tracking-wider ${palette.tagBg} border border-white/15 line-clamp-1 max-w-full`}
             >
               {genre}
             </span>

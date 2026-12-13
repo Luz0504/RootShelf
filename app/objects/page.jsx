@@ -136,7 +136,7 @@ export default function ObjectsPage() {
         </h1>
         <Link
           href="/objects/create"
-          className="self-start sm:self-auto px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-2"
+          className="self-start sm:self-auto px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg flex items-center gap-2"
         >
           <VectorPlusIcon className="w-4 h-4 text-white" />
           <span>Nuevo Objeto</span>
@@ -149,7 +149,7 @@ export default function ObjectsPage() {
           <button
             type="button"
             onClick={() => setSelectedFolderId(null)}
-            className={`h-9 sm:h-11 px-4 sm:px-6 font-semibold text-xs sm:text-sm transition-colors border cursor-pointer ${
+            className={`h-9 sm:h-11 px-4 sm:px-6 font-semibold text-xs sm:text-sm rounded-lg transition-colors border cursor-pointer ${
               selectedFolderId === null
                 ? 'bg-[#134038] text-white border-[#134038]'
                 : 'bg-[#9E9E9E] text-gray-900 border-gray-400 hover:bg-[#8e8e8e]'
@@ -167,6 +167,8 @@ export default function ObjectsPage() {
                   type="button"
                   onClick={() => setSelectedFolderId(folder.id)}
                   className={`h-9 sm:h-11 px-4 sm:px-5 font-semibold text-xs sm:text-sm transition-colors border cursor-pointer ${
+                    isCustom ? 'rounded-l-lg' : 'rounded-lg'
+                  } ${
                     isSelected
                       ? 'bg-[#134038] text-white border-[#134038]'
                       : 'bg-[#9E9E9E] text-gray-900 border-gray-400 hover:bg-[#8e8e8e]'
@@ -179,7 +181,7 @@ export default function ObjectsPage() {
                     type="button"
                     onClick={() => handleDeleteFolder(folder.id)}
                     title={`Eliminar carpeta ${folder.name}`}
-                    className="h-9 sm:h-11 px-2.5 bg-white hover:bg-red-50 text-gray-600 hover:text-red-700 border border-l-0 border-gray-400 text-xs font-bold cursor-pointer"
+                    className="h-9 sm:h-11 px-2.5 bg-white hover:bg-red-50 text-gray-600 hover:text-red-700 border border-l-0 border-gray-400 rounded-r-lg text-xs font-bold cursor-pointer"
                   >
                     ✕
                   </button>
@@ -194,25 +196,25 @@ export default function ObjectsPage() {
               setFolderError(null);
               setIsAddingFolder((prev) => !prev);
             }}
-            className="h-9 sm:h-11 px-4 bg-white hover:bg-gray-100 text-[#134038] border border-dashed border-[#134038] font-semibold text-xs sm:text-sm cursor-pointer"
+            className="h-9 sm:h-11 px-4 bg-white hover:bg-gray-100 text-[#134038] border border-dashed border-[#134038] rounded-lg font-semibold text-xs sm:text-sm cursor-pointer"
           >
             + Nueva Carpeta
           </button>
         </div>
 
         {isAddingFolder && (
-          <form onSubmit={handleCreateFolder} className="flex flex-wrap items-center gap-2 bg-white border border-gray-300 p-3 max-w-md">
+          <form onSubmit={handleCreateFolder} className="flex flex-wrap items-center gap-2 bg-white border border-gray-300 rounded-[10px] p-3 max-w-md">
             <input
               type="text"
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="Nombre de la carpeta..."
-              className="flex-1 h-9 px-3 border border-gray-300 text-sm focus:outline-none focus:border-[#134038]"
+              className="flex-1 h-9 px-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#134038]"
               autoFocus
             />
             <button
               type="submit"
-              className="h-9 px-4 bg-[#134038] hover:bg-[#0e2c26] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+              className="h-9 px-4 bg-[#134038] hover:bg-[#0e2c26] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer"
             >
               Crear
             </button>
@@ -223,7 +225,7 @@ export default function ObjectsPage() {
                 setNewFolderName('');
                 setFolderError(null);
               }}
-              className="h-9 px-3 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold cursor-pointer"
+              className="h-9 px-3 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-semibold rounded-lg cursor-pointer"
             >
               Cancelar
             </button>
@@ -239,7 +241,7 @@ export default function ObjectsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         <Link
           href="/objects/create"
-          className="aspect-[3/4] bg-[#9E9E9E] hover:bg-[#8d8d8d] transition-colors flex flex-col items-center justify-center p-6 text-center cursor-pointer border border-gray-300 group"
+          className="aspect-[3/4] bg-[#9E9E9E] hover:bg-[#8d8d8d] transition-colors flex flex-col items-center justify-center p-6 text-center cursor-pointer border border-gray-300 rounded-[10px] group"
         >
           <VectorPlusIcon className="w-16 h-16 text-white group-hover:scale-105 transition-transform mb-3" />
           <span className="text-white text-base font-bold">Agregar objeto</span>
@@ -250,7 +252,7 @@ export default function ObjectsPage() {
           return (
             <div
               key={ob.id}
-              className="aspect-[3/4] bg-[#9E9E9E] hover:bg-[#8d8d8d] transition-colors p-4 flex flex-col justify-between border border-gray-300 relative group"
+              className="aspect-[3/4] bg-[#9E9E9E] hover:bg-[#8d8d8d] transition-colors p-4 flex flex-col justify-between border border-gray-300 rounded-[10px] overflow-hidden relative group"
             >
               <Link
                 href={`/objects/${ob.id}/edit`}
@@ -267,11 +269,11 @@ export default function ObjectsPage() {
               </Link>
               <div className="relative z-20 flex items-start justify-between gap-2 pointer-events-none">
                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                  <span className="inline-block px-2 py-0.5 bg-[#A3195B] text-white text-[10px] font-bold uppercase tracking-wider truncate">
+                  <span className="inline-block px-2 py-0.5 bg-[#A3195B] text-white text-[10px] font-bold uppercase tracking-wider rounded-md truncate">
                     {ob.location || 'Artefacto'}
                   </span>
                   {isDummyRecord(ob) && (
-                    <span className="inline-block px-2 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                    <span className="inline-block px-2 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase tracking-wider rounded-md shrink-0">
                       Ejemplo
                     </span>
                   )}
@@ -289,7 +291,7 @@ export default function ObjectsPage() {
                   />
                 </div>
               </div>
-              <div className="relative z-10 bg-white/90 p-2.5 pointer-events-none">
+              <div className="relative z-10 bg-white/90 rounded-lg p-2.5 pointer-events-none">
                 <h3 className="text-base font-bold text-gray-900 line-clamp-1">
                   {ob.name}
                 </h3>

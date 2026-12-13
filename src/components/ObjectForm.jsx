@@ -201,7 +201,7 @@ export function ObjectForm({ initialObject = null }) {
       </h1>
 
       {isReadOnlyDummy && (
-        <div className="bg-[#F9B233]/15 border-l-4 border-[#F9B233] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-lg bg-[#F9B233]/15 border-l-4 border-[#F9B233] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <h4 className="text-sm font-bold text-gray-900">
               Elemento de ejemplo compartido
@@ -214,7 +214,7 @@ export function ObjectForm({ initialObject = null }) {
             type="button"
             disabled={isSubmitting}
             onClick={handleDuplicateToOwn}
-            className="px-4 py-2 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-auto"
+            className="px-4 py-2 rounded-lg bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-auto"
           >
             {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
           </button>
@@ -222,7 +222,7 @@ export function ObjectForm({ initialObject = null }) {
       )}
 
       {!initialObject && !objectLimit.isLoading && !objectLimit.hasError && objectLimit.isAtLimit && (
-        <div className="bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
+        <div className="rounded-lg bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h4 className="text-sm font-bold text-gray-900">
               Límite de objetos alcanzado ({objectLimit.currentUsage} de {objectLimit.limit ?? '—'})
@@ -230,7 +230,7 @@ export function ObjectForm({ initialObject = null }) {
             {!objectLimit.isPremium && (
               <Link
                 href="/premium"
-                className="px-3 py-1 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
+                className="px-3 py-1 rounded-md bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider self-start sm:self-auto"
               >
                 Subir a Premium
               </Link>
@@ -250,7 +250,7 @@ export function ObjectForm({ initialObject = null }) {
       )}
 
       {(saveError || profileError) && (
-        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+        <div className="rounded-lg bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
           {saveError || profileError}
         </div>
       )}
@@ -268,7 +268,7 @@ export function ObjectForm({ initialObject = null }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Amuleto de la Hoja Coronada"
-              className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+              className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
             />
           </div>
 
@@ -280,7 +280,7 @@ export function ObjectForm({ initialObject = null }) {
               <select
                 value={folderId}
                 onChange={(e) => setFolderId(e.target.value)}
-                className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
               >
                 {objectFolders.map((f) => (
                   <option key={f.id} value={f.id}>
@@ -300,7 +300,7 @@ export function ObjectForm({ initialObject = null }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Propiedades, origen místico o mecánico, materiales y poder..."
-              className="w-full p-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B] resize-y"
+              className="w-full p-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B] resize-y"
             />
           </div>
 
@@ -314,7 +314,7 @@ export function ObjectForm({ initialObject = null }) {
                 <button
                   type="button"
                   onClick={() => setIsAddingLocationText(!isAddingLocationText)}
-                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                  className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
                 >
                   <VectorPlusIcon className="w-4 h-4 text-white" />
                   <span>Agregar Nuevo</span>
@@ -323,7 +323,7 @@ export function ObjectForm({ initialObject = null }) {
                 <button
                   type="button"
                   onClick={() => setShowLocationSearch(true)}
-                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                  className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
                 >
                   <SearchIcon className="w-4 h-4 text-white" />
                   <span>Buscar en Lugares</span>
@@ -338,7 +338,7 @@ export function ObjectForm({ initialObject = null }) {
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Ej. En posesión del protagonista / Templo del Este"
-                  className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                  className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
                 />
               </div>
             )}
@@ -354,7 +354,7 @@ export function ObjectForm({ initialObject = null }) {
                 <button
                   type="button"
                   onClick={() => setIsAddingAppearsInText(!isAddingAppearsInText)}
-                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
+                  className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
                 >
                   <VectorPlusIcon className="w-4 h-4 text-white" />
                   <span>Agregar Nuevo</span>
@@ -363,7 +363,7 @@ export function ObjectForm({ initialObject = null }) {
                 <button
                   type="button"
                   onClick={() => setShowStorySearch(true)}
-                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
+                  className="h-10 px-4 rounded-lg bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
                 >
                   <SearchIcon className="w-4 h-4 text-white" />
                   <span>Buscar en Historias</span>
@@ -378,7 +378,7 @@ export function ObjectForm({ initialObject = null }) {
                   value={appearsIn}
                   onChange={(e) => setAppearsIn(e.target.value)}
                   placeholder="Título de la historia..."
-                  className="w-full h-10 px-3 bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
+                  className="w-full h-10 px-3 rounded-lg bg-[#9E9E9E]/40 border border-gray-400 text-gray-900 focus:bg-white focus:outline-none focus:border-[#A3195B]"
                 />
               </div>
             )}
@@ -399,20 +399,20 @@ export function ObjectForm({ initialObject = null }) {
             />
           </div>
 
-          <div className="pt-4 space-y-2">
+          <div className="w-full max-w-sm pt-4 space-y-2">
             {isReadOnlyDummy ? (
               <>
                 <button
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleDuplicateToOwn}
-                  className="w-full py-3 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-lg bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
                 </button>
                 <Link
                   href="/objects"
-                  className="block w-full py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold text-xs uppercase tracking-wider text-center transition-colors"
+                  className="block w-full py-2.5 rounded-lg bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold text-xs uppercase tracking-wider text-center transition-colors"
                 >
                   Volver a Objetos
                 </Link>
@@ -422,7 +422,7 @@ export function ObjectForm({ initialObject = null }) {
                 <button
                   type="submit"
                   disabled={isSubmitting || isDeleting || (!initialObject && (objectLimit.isAtLimit || objectLimit.isLoading))}
-                  className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                  className="w-full py-3 rounded-lg bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   {isSubmitting
                     ? 'Guardando...'
@@ -444,7 +444,7 @@ export function ObjectForm({ initialObject = null }) {
                         setDeleteError(null);
                         setConfirmDelete(true);
                       }}
-                      className="w-full py-2.5 bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                      className="w-full py-2.5 rounded-lg bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
                     >
                       Eliminar objeto
                     </button>
@@ -459,13 +459,13 @@ export function ObjectForm({ initialObject = null }) {
       {/* Modal Buscar en Lugares */}
       {showLocationSearch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-md w-full border-2 border-[#134038] p-6 space-y-4 max-h-[80vh] flex flex-col">
+          <div className="bg-white max-w-md w-full rounded-[10px] border-2 border-[#134038] p-6 space-y-4 max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-lg font-bold text-gray-900">Buscar en Lugares</h3>
               <button
                 type="button"
                 onClick={() => setShowLocationSearch(false)}
-                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+                className="rounded-md text-gray-400 hover:text-black font-bold text-lg cursor-pointer p-1"
               >
                 ✕
               </button>
@@ -478,12 +478,12 @@ export function ObjectForm({ initialObject = null }) {
                     setLocation(p.name);
                     setShowLocationSearch(false);
                   }}
-                  className="p-3 border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
+                  className="p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
                 >
                   <div className="flex items-center gap-1.5">
                     <span className="font-bold text-sm text-gray-900">{p.name}</span>
                     {isDummyRecord(p) && (
-                      <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                      <span className="rounded-md px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
                         Ejemplo
                       </span>
                     )}
@@ -499,13 +499,13 @@ export function ObjectForm({ initialObject = null }) {
       {/* Modal Buscar en Historias */}
       {showStorySearch && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-md w-full border-2 border-[#134038] p-6 space-y-4 max-h-[80vh] flex flex-col">
+          <div className="bg-white max-w-md w-full rounded-[10px] border-2 border-[#134038] p-6 space-y-4 max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-lg font-bold text-gray-900">Buscar en Historias</h3>
               <button
                 type="button"
                 onClick={() => setShowStorySearch(false)}
-                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+                className="rounded-md text-gray-400 hover:text-black font-bold text-lg cursor-pointer p-1"
               >
                 ✕
               </button>
@@ -518,7 +518,7 @@ export function ObjectForm({ initialObject = null }) {
                     setAppearsIn(s.title);
                     setShowStorySearch(false);
                   }}
-                  className="p-3 border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
+                  className="p-3 rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
                 >
                   <span className="font-bold text-sm text-gray-900">{s.title}</span>
                   <span className="text-xs text-[#134038] font-bold">+ Seleccionar</span>

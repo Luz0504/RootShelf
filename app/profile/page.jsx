@@ -8,6 +8,7 @@ import { VectorPlusIcon, UserIcon, ArrowBackIcon } from '../../src/components/Ic
 import { BookCover } from '../../src/components/BookCover';
 import { ResourceActionsMenu } from '../../src/components/ResourceActionsMenu';
 import { DeleteConfirmModal } from '../../src/components/DeleteConfirmModal';
+import { SaveStoryButton } from '../../src/components/SaveStoryButton';
 
 const PRESET_STATUSES = [
   { label: 'Disponible', color: '#134038' },
@@ -28,6 +29,7 @@ function ProfileContent() {
     logout,
     setShowAuthPrompt,
     stories,
+    savedStories,
     workspaceCharacters,
     workspacePlaces,
     workspaceObjects,
@@ -102,6 +104,7 @@ function ProfileContent() {
   const [deleteState, setDeleteState] = useState(null);
   const [isDeletingResource, setIsDeletingResource] = useState(false);
   const [deleteResourceError, setDeleteResourceError] = useState(null);
+  const [favoriteTabError, setFavoriteTabError] = useState(null);
 
   const avatarInputRef = useRef(null);
 
@@ -189,9 +192,7 @@ function ProfileContent() {
     ? folders.filter((f) => f && f.id && !INITIAL_FOLDER_IDS.has(f.id))
     : [];
 
-  const readStories = isAuthenticated
-    ? stories.filter((s) => s.isRead)
-    : [];
+  const readStories = isAuthenticated ? savedStories : [];
 
   const totalChaptersPublished = userWrittenStories.reduce(
     (acc, s) => acc + (s.chapters?.length || 0),
@@ -229,7 +230,7 @@ function ProfileContent() {
             {/* Avatar block with sharp corners or intentional circular exception */}
             <div
               onClick={() => avatarInputRef.current?.click()}
-              className="w-28 h-28 md:w-36 md:h-36 bg-[#9E9E9E] hover:bg-[#8e8e8e] border border-gray-300 flex items-center justify-center shrink-0 cursor-pointer relative overflow-hidden group transition-colors"
+              className="w-28 h-28 md:w-36 md:h-36 bg-[#9E9E9E] hover:bg-[#8e8e8e] border border-gray-300 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer relative overflow-hidden group transition-colors"
               title="Hacer clic para agregar o cambiar foto de usuario"
             >
               {currentUser?.avatar ? (
@@ -260,7 +261,7 @@ function ProfileContent() {
           /* Visitor Avatar block */
           <div
             onClick={() => router.push('/register')}
-            className="w-28 h-28 md:w-36 md:h-36 bg-[#9E9E9E] hover:bg-[#8e8e8e] border border-gray-300 flex flex-col items-center justify-center shrink-0 cursor-pointer text-center p-3 transition-colors"
+            className="w-28 h-28 md:w-36 md:h-36 bg-[#9E9E9E] hover:bg-[#8e8e8e] border border-gray-300 rounded-[10px] overflow-hidden flex flex-col items-center justify-center shrink-0 cursor-pointer text-center p-3 transition-colors"
             title="Iniciá sesión para acceder a tu perfil"
           >
             <UserIcon className="w-12 h-12 text-white opacity-80" />
@@ -278,7 +279,7 @@ function ProfileContent() {
                 <h1 className="text-2xl md:text-3xl font-bold text-gray-900 tracking-tight">
                   Visitante
                 </h1>
-                <span className="px-2.5 py-0.5 bg-gray-300 text-gray-800 text-xs font-semibold uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 bg-gray-300 text-gray-800 text-xs font-semibold uppercase tracking-wider rounded-md">
                   Modo Invitado
                 </span>
               </div>
@@ -289,7 +290,7 @@ function ProfileContent() {
                 <button
                   type="button"
                   onClick={() => router.push('/register')}
-                  className="px-5 py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                  className="px-5 py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg transition-colors cursor-pointer"
                 >
                   Iniciar sesión
                 </button>
@@ -308,7 +309,7 @@ function ProfileContent() {
                       type="text"
                       value={userName}
                       onChange={(e) => setUserName(e.target.value)}
-                      className="w-full h-9 px-3 bg-white border border-[#134038] text-sm focus:outline-none"
+                      className="w-full h-9 px-3 bg-white border border-[#134038] rounded-lg text-sm focus:outline-none"
                     />
                   </div>
                   <div>
@@ -319,21 +320,21 @@ function ProfileContent() {
                       rows={2}
                       value={userBio}
                       onChange={(e) => setUserBio(e.target.value)}
-                      className="w-full p-2 bg-white border border-[#134038] text-sm focus:outline-none resize-none"
+                      className="w-full p-2 bg-white border border-[#134038] rounded-lg text-sm focus:outline-none resize-none"
                     />
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={handleSaveProfileInfo}
-                      className="px-4 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                      className="px-4 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
                     >
                       Guardar
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsEditingProfile(false)}
-                      className="px-4 py-1.5 bg-gray-300 hover:bg-gray-400 text-gray-800 text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                      className="px-4 py-1.5 bg-gray-300 hover:bg-gray-400 text-gray-800 text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -347,14 +348,14 @@ function ProfileContent() {
                     </h1>
 
                     {isLoadingSubscription && !planTier ? (
-                      <span className="px-2.5 py-0.5 bg-gray-100 text-gray-500 text-[11px] font-semibold uppercase tracking-wider">
+                      <span className="px-2.5 py-0.5 bg-gray-100 text-gray-500 text-[11px] font-semibold uppercase tracking-wider rounded-md">
                         Verificando plan...
                       </span>
                     ) : subscriptionError ? (
                       <button
                         type="button"
                         onClick={() => setCurrentTab('plan')}
-                        className="px-2.5 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-semibold uppercase tracking-wider cursor-pointer"
+                        className="px-2.5 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-semibold uppercase tracking-wider rounded-md cursor-pointer"
                         title="No se pudo verificar el estado de tu plan"
                       >
                         Plan sin verificar
@@ -362,7 +363,7 @@ function ProfileContent() {
                     ) : isPremium ? (
                       <Link
                         href="/premium"
-                        className="px-2.5 py-0.5 bg-gradient-to-r from-[#F9B233] to-[#e59f23] text-gray-900 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-xs hover:opacity-90"
+                        className="px-2.5 py-0.5 bg-gradient-to-r from-[#F9B233] to-[#e59f23] text-gray-900 text-[11px] font-bold uppercase tracking-wider rounded-md flex items-center gap-1 shadow-xs hover:opacity-90"
                       >
                         <span>★</span>
                         <span>Premium</span>
@@ -371,7 +372,7 @@ function ProfileContent() {
                       <button
                         type="button"
                         onClick={() => setCurrentTab('plan')}
-                        className="px-2.5 py-0.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-[11px] font-semibold uppercase tracking-wider cursor-pointer"
+                        className="px-2.5 py-0.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-[11px] font-semibold uppercase tracking-wider rounded-md cursor-pointer"
                         title="Ver detalles de tu plan Free"
                       >
                         Plan Free
@@ -382,7 +383,7 @@ function ProfileContent() {
                       <button
                         type="button"
                         onClick={() => setIsEditingStatus(!isEditingStatus)}
-                        className="px-2.5 py-0.5 text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-0.5 text-white text-xs font-semibold uppercase tracking-wider rounded-md flex items-center gap-1.5 cursor-pointer"
                         style={{ backgroundColor: statusColor }}
                         title="Cambiar estado"
                       >
@@ -391,7 +392,7 @@ function ProfileContent() {
                       </button>
 
                       {isEditingStatus && (
-                        <div className="absolute left-0 mt-2 w-56 bg-white border border-gray-300 shadow-xl z-30 p-2 space-y-1">
+                        <div className="absolute left-0 mt-2 w-56 bg-white border border-gray-300 rounded-lg shadow-xl z-30 p-2 space-y-1">
                           <div className="text-[10px] uppercase font-bold text-gray-500 px-2 py-1">
                             Seleccionar Estado
                           </div>
@@ -400,7 +401,7 @@ function ProfileContent() {
                               key={st.label}
                               type="button"
                               onClick={() => handleSelectStatus(st.label)}
-                              className="w-full text-left px-2 py-1.5 text-xs text-gray-800 hover:bg-[#EFEFEF] flex items-center gap-2 cursor-pointer"
+                              className="w-full text-left px-2 py-1.5 text-xs text-gray-800 hover:bg-[#EFEFEF] rounded-md flex items-center gap-2 cursor-pointer"
                             >
                               <span
                                 className="w-2.5 h-2.5 rounded-full"
@@ -438,23 +439,17 @@ function ProfileContent() {
 
               {/* Stats badges */}
               <div className="flex flex-wrap gap-2.5 sm:gap-4 pt-3 text-xs text-gray-700">
-                <div className="bg-white border border-gray-300 px-3 py-1.5">
+                <div className="bg-white border border-gray-300 rounded-lg px-3 py-1.5">
                   <span className="font-bold text-[#A3195B] mr-1.5">
                     {userWrittenStories.length}
                   </span>
                   Historias Escritas
                 </div>
-                <div className="bg-white border border-gray-300 px-3 py-1.5">
+                <div className="bg-white border border-gray-300 rounded-lg px-3 py-1.5">
                   <span className="font-bold text-[#134038] mr-1.5">
                     {totalChaptersPublished}
                   </span>
                   Capítulos Publicados
-                </div>
-                <div className="bg-white border border-gray-300 px-3 py-1.5">
-                  <span className="font-bold text-[#F9B233] mr-1.5">
-                    {readStories.length}
-                  </span>
-                  Lecturas Completadas
                 </div>
               </div>
             </>
@@ -463,7 +458,7 @@ function ProfileContent() {
       </div>
 
       {isAuthenticated && profileError && (
-        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+        <div className="bg-red-50 border-l-4 border-red-600 rounded-lg p-4 text-sm text-red-800 font-medium">
           No se pudo verificar o inicializar tu perfil en la base de datos ({profileError}). Revisá tu sesión antes de crear contenido.
         </div>
       )}
@@ -532,7 +527,7 @@ function ProfileContent() {
       {currentTab === 'leidos' && (
         <div className="space-y-6">
           {!isAuthenticated ? (
-            <div className="bg-white border border-gray-300 p-12 text-center space-y-4">
+            <div className="bg-white border border-gray-300 rounded-[10px] p-12 text-center space-y-4">
               <UserIcon className="w-12 h-12 mx-auto text-gray-400" />
               <h3 className="text-lg font-bold text-gray-900">
                 Tu historial de lecturas está vacío
@@ -543,40 +538,81 @@ function ProfileContent() {
               <button
                 type="button"
                 onClick={() => router.push('/register')}
-                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 Iniciar sesión
               </button>
             </div>
           ) : readStories.length === 0 ? (
-            <div className="bg-white border border-gray-300 p-10 text-center text-gray-600">
-              Aún no has marcado historias como leídas. Explorá el catálogo principal para comenzar.
+            <div className="bg-white border border-gray-300 rounded-[10px] p-10 text-center space-y-3">
+              <p className="text-sm text-gray-600">
+                Aún no has guardado historias en tu biblioteca. Explorá el catálogo principal y tocá Guardar para agregarlas aquí.
+              </p>
+              <Link
+                href="/"
+                className="inline-block px-5 py-2 bg-[#134038] hover:bg-[#0e2c26] text-white text-xs font-semibold uppercase tracking-wider rounded-lg transition-colors"
+              >
+                Explorar historias
+              </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {readStories.map((story) => (
-                <Link
-                  key={story.id}
-                  href={`/reader/${story.id}`}
-                  className="group flex flex-col cursor-pointer transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] motion-reduce:transform-none"
-                >
-                  <div className="w-full aspect-[3/4] relative border border-gray-300 overflow-hidden shadow-xs group-hover:shadow-md transition-shadow duration-200">
-                    <BookCover
-                      coverUrl={story.coverUrl}
-                      title={story.title}
-                      author={story.author}
-                      genre={story.genre}
-                      id={story.id}
-                    />
+            <div className="space-y-4">
+              {favoriteTabError && (
+                <div className="bg-red-50 border-l-4 border-red-600 rounded-lg p-3 text-xs text-red-800 font-medium flex items-center justify-between gap-2">
+                  <span>{favoriteTabError}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFavoriteTabError(null)}
+                    className="text-red-700 hover:text-red-900 font-bold cursor-pointer"
+                    aria-label="Cerrar aviso"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                {readStories.map((story) => (
+                  <div
+                    key={story.id}
+                    className="group flex flex-col transition-transform duration-200 ease-out hover:-translate-y-0.5 motion-reduce:transform-none"
+                  >
+                    <div className="w-full aspect-[3/4] relative border border-gray-300 rounded-lg overflow-hidden shadow-xs group-hover:shadow-md transition-shadow duration-200">
+                      <Link
+                        href={`/reader/${story.id}`}
+                        className="block w-full h-full cursor-pointer"
+                        aria-label={`Leer ${story.title}`}
+                      >
+                        <BookCover
+                          coverUrl={story.coverUrl}
+                          title={story.title}
+                          author={story.author}
+                          genre={story.genre}
+                          id={story.id}
+                        />
+                      </Link>
+                      <div className="absolute top-2 right-2 z-20">
+                        <SaveStoryButton
+                          story={story}
+                          variant="icon"
+                          onError={(msg) => setFavoriteTabError(msg)}
+                        />
+                      </div>
+                    </div>
+                    <div className="pt-2">
+                      <Link href={`/reader/${story.id}`} className="block cursor-pointer">
+                        <h4 className="text-sm font-semibold text-gray-900 group-hover:text-[#A3195B] transition-colors duration-150 line-clamp-1">
+                          {story.title}
+                        </h4>
+                        <p className="text-xs text-gray-600 line-clamp-1">{story.author}</p>
+                        <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                          {story.genre || 'Ficción general'} • {story.chapters?.length || 0} cap.
+                        </p>
+                      </Link>
+                    </div>
                   </div>
-                  <div className="pt-2">
-                    <h4 className="text-sm font-semibold text-gray-900 group-hover:text-[#A3195B] transition-colors duration-150 line-clamp-1">
-                      {story.title}
-                    </h4>
-                    <p className="text-xs text-gray-600 line-clamp-1">{story.author}</p>
-                  </div>
-                </Link>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -586,7 +622,7 @@ function ProfileContent() {
       {currentTab === 'escritos' && (
         <div className="space-y-6">
           {!isAuthenticated ? (
-            <div className="bg-white border border-gray-300 p-12 text-center space-y-4">
+            <div className="bg-white border border-gray-300 rounded-[10px] p-12 text-center space-y-4">
               <UserIcon className="w-12 h-12 mx-auto text-gray-400" />
               <h3 className="text-lg font-bold text-gray-900">
                 No tenés historias publicadas
@@ -597,7 +633,7 @@ function ProfileContent() {
               <button
                 type="button"
                 onClick={() => router.push('/register')}
-                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 Iniciar sesión
               </button>
@@ -615,7 +651,7 @@ function ProfileContent() {
                 </div>
                 <Link
                   href="/stories/create"
-                  className="px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg flex items-center gap-2 cursor-pointer"
                 >
                   <VectorPlusIcon className="w-4 h-4 text-white" />
                   <span>Crear Nueva Historia</span>
@@ -623,13 +659,13 @@ function ProfileContent() {
               </div>
 
               {userWrittenStories.length === 0 ? (
-                <div className="bg-white border border-gray-300 p-12 text-center space-y-4">
+                <div className="bg-white border border-gray-300 rounded-[10px] p-12 text-center space-y-4">
                   <p className="text-gray-600 text-sm">
                     Aún no creaste ninguna historia.
                   </p>
                   <Link
                     href="/stories/create"
-                    className="inline-block px-5 py-2 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider"
+                    className="inline-block px-5 py-2 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider rounded-lg"
                   >
                     Crear primera historia
                   </Link>
@@ -639,7 +675,7 @@ function ProfileContent() {
                   {userWrittenStories.map((story) => (
                     <div
                       key={story.id}
-                      className="bg-white border border-gray-300 p-5 space-y-4 flex flex-col justify-between"
+                      className="bg-white border border-gray-300 rounded-[10px] p-5 space-y-4 flex flex-col justify-between"
                     >
                       <div className="space-y-2">
                         <div className="flex items-start justify-between gap-2">
@@ -648,11 +684,11 @@ function ProfileContent() {
                           </h3>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {story.isDraft ? (
-                              <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-bold uppercase">
+                              <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-bold uppercase rounded-md">
                                 Borrador
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold uppercase">
+                              <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold uppercase rounded-md">
                                 Publicado
                               </span>
                             )}
@@ -681,19 +717,19 @@ function ProfileContent() {
                       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-200">
                         <Link
                           href={`/stories/${story.id}/chapters/create`}
-                          className="flex-1 py-1.5 px-2 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-xs font-semibold uppercase tracking-wider text-center transition-all"
+                          className="flex-1 py-1.5 px-2 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-xs font-semibold uppercase tracking-wider rounded-lg text-center transition-all"
                         >
                           + Capítulo
                         </Link>
                         <Link
                           href={`/stories/${story.id}/edit`}
-                          className="py-1.5 px-2.5 bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white text-xs font-semibold uppercase tracking-wider text-center transition-all"
+                          className="py-1.5 px-2.5 bg-[#134038] hover:bg-[#0e2c26] active:scale-[0.98] text-white text-xs font-semibold uppercase tracking-wider rounded-lg text-center transition-all"
                         >
                           Detalles
                         </Link>
                         <Link
                           href={`/reader/${story.id}`}
-                          className="py-1.5 px-3 bg-gray-200 hover:bg-gray-300 active:scale-[0.98] text-gray-800 text-xs font-semibold uppercase tracking-wider text-center transition-all"
+                          className="py-1.5 px-3 bg-gray-200 hover:bg-gray-300 active:scale-[0.98] text-gray-800 text-xs font-semibold uppercase tracking-wider rounded-lg text-center transition-all"
                         >
                           Leer
                         </Link>
@@ -711,7 +747,7 @@ function ProfileContent() {
       {currentTab === 'trabajo' && (
         <div className="space-y-6">
           {!isAuthenticated ? (
-            <div className="bg-white border border-gray-300 p-12 text-center space-y-4">
+            <div className="bg-white border border-gray-300 rounded-[10px] p-12 text-center space-y-4">
               <UserIcon className="w-12 h-12 mx-auto text-gray-400" />
               <h3 className="text-lg font-bold text-gray-900">
                 Área de trabajo privada
@@ -722,7 +758,7 @@ function ProfileContent() {
               <button
                 type="button"
                 onClick={() => router.push('/register')}
-                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 Iniciar sesión
               </button>
@@ -735,7 +771,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setWorkspaceSubTab('personajes')}
-                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer ${
                       workspaceSubTab === 'personajes'
                         ? 'bg-[#134038] text-white'
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
@@ -746,7 +782,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setWorkspaceSubTab('lugares')}
-                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer ${
                       workspaceSubTab === 'lugares'
                         ? 'bg-[#134038] text-white'
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
@@ -757,7 +793,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setWorkspaceSubTab('objetos')}
-                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer ${
                       workspaceSubTab === 'objetos'
                         ? 'bg-[#134038] text-white'
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
@@ -768,7 +804,7 @@ function ProfileContent() {
                   <button
                     type="button"
                     onClick={() => setWorkspaceSubTab('notas')}
-                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer ${
+                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer ${
                       workspaceSubTab === 'notas'
                         ? 'bg-[#134038] text-white'
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
@@ -782,7 +818,7 @@ function ProfileContent() {
                   {workspaceSubTab === 'personajes' && (
                     <Link
                       href="/characters/create"
-                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg flex items-center gap-1.5"
                     >
                       <VectorPlusIcon className="w-3.5 h-3.5 text-white" />
                       <span>Nuevo Personaje</span>
@@ -791,7 +827,7 @@ function ProfileContent() {
                   {workspaceSubTab === 'lugares' && (
                     <Link
                       href="/places/create"
-                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg flex items-center gap-1.5"
                     >
                       <VectorPlusIcon className="w-3.5 h-3.5 text-white" />
                       <span>Nuevo Lugar</span>
@@ -800,7 +836,7 @@ function ProfileContent() {
                   {workspaceSubTab === 'objetos' && (
                     <Link
                       href="/objects/create"
-                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg flex items-center gap-1.5"
                     >
                       <VectorPlusIcon className="w-3.5 h-3.5 text-white" />
                       <span>Nuevo Objeto</span>
@@ -813,7 +849,7 @@ function ProfileContent() {
                         setNoteModalError(null);
                         setShowNotesModal(true);
                       }}
-                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg flex items-center gap-1.5 cursor-pointer"
                     >
                       <VectorPlusIcon className="w-3.5 h-3.5 text-white" />
                       <span>Nueva Nota</span>
@@ -825,7 +861,7 @@ function ProfileContent() {
               {/* Personajes */}
               {workspaceSubTab === 'personajes' && (
                 myCharacters.length === 0 ? (
-                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                  <div className="bg-white border border-gray-300 rounded-[10px] p-8 text-center text-sm text-gray-600">
                     Aún no creaste ningún personaje.
                   </div>
                 ) : (
@@ -836,11 +872,11 @@ function ProfileContent() {
                       return (
                         <div
                           key={ch.id}
-                          className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors relative"
+                          className="bg-white border border-gray-300 rounded-[10px] p-4 space-y-2 hover:border-[#134038] transition-colors relative"
                         >
                           <Link
                             href={`/characters/${ch.id}/edit`}
-                            className="absolute inset-0 z-0"
+                            className="absolute inset-0 z-0 rounded-[10px]"
                             aria-label={`Ver o editar ${fullName}`}
                           />
                           <div className="relative z-20 flex items-center justify-between gap-2 pointer-events-none">
@@ -849,11 +885,11 @@ function ProfileContent() {
                             </h4>
                             <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
                               {isDummyRecord(ch) && (
-                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5">
+                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5 rounded-md">
                                   Ejemplo
                                 </span>
                               )}
-                              <span className="text-[10px] font-bold uppercase text-[#A3195B] bg-[#A3195B]/10 px-2 py-0.5">
+                              <span className="text-[10px] font-bold uppercase text-[#A3195B] bg-[#A3195B]/10 px-2 py-0.5 rounded-md">
                                 {ch.roleInStory || 'Personaje'}
                               </span>
                               <ResourceActionsMenu
@@ -881,7 +917,7 @@ function ProfileContent() {
               {/* Lugares */}
               {workspaceSubTab === 'lugares' && (
                 myPlaces.length === 0 ? (
-                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                  <div className="bg-white border border-gray-300 rounded-[10px] p-8 text-center text-sm text-gray-600">
                     Aún no creaste ningún lugar.
                   </div>
                 ) : (
@@ -891,18 +927,18 @@ function ProfileContent() {
                       return (
                         <div
                           key={pl.id}
-                          className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors relative"
+                          className="bg-white border border-gray-300 rounded-[10px] p-4 space-y-2 hover:border-[#134038] transition-colors relative"
                         >
                           <Link
                             href={`/places/${pl.id}/edit`}
-                            className="absolute inset-0 z-0"
+                            className="absolute inset-0 z-0 rounded-[10px]"
                             aria-label={`Ver o editar ${pl.name}`}
                           />
                           <div className="relative z-20 flex items-center justify-between gap-2 pointer-events-none">
                             <h4 className="font-bold text-gray-900 text-sm truncate">{pl.name}</h4>
                             <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
                               {isDummyRecord(pl) && (
-                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5">
+                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5 rounded-md">
                                   Ejemplo
                                 </span>
                               )}
@@ -934,7 +970,7 @@ function ProfileContent() {
               {/* Objetos */}
               {workspaceSubTab === 'objetos' && (
                 myObjects.length === 0 ? (
-                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                  <div className="bg-white border border-gray-300 rounded-[10px] p-8 text-center text-sm text-gray-600">
                     Aún no creaste ningún objeto.
                   </div>
                 ) : (
@@ -944,18 +980,18 @@ function ProfileContent() {
                       return (
                         <div
                           key={ob.id}
-                          className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors relative"
+                          className="bg-white border border-gray-300 rounded-[10px] p-4 space-y-2 hover:border-[#134038] transition-colors relative"
                         >
                           <Link
                             href={`/objects/${ob.id}/edit`}
-                            className="absolute inset-0 z-0"
+                            className="absolute inset-0 z-0 rounded-[10px]"
                             aria-label={`Ver o editar ${ob.name}`}
                           />
                           <div className="relative z-20 flex items-center justify-between gap-2 pointer-events-none">
                             <h4 className="font-bold text-gray-900 text-sm truncate">{ob.name}</h4>
                             <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
                               {isDummyRecord(ob) && (
-                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5">
+                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5 rounded-md">
                                   Ejemplo
                                 </span>
                               )}
@@ -987,7 +1023,7 @@ function ProfileContent() {
               {/* Notas */}
               {workspaceSubTab === 'notas' && (
                 notes.length === 0 ? (
-                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                  <div className="bg-white border border-gray-300 rounded-[10px] p-8 text-center text-sm text-gray-600">
                     No tenés notas rápidas guardadas todavía.
                   </div>
                 ) : (
@@ -995,7 +1031,7 @@ function ProfileContent() {
                     {notes.map((noteText, idx) => (
                       <div
                         key={idx}
-                        className="bg-white border border-gray-300 p-4 flex items-start justify-between gap-4"
+                        className="bg-white border border-gray-300 rounded-[10px] p-4 flex items-start justify-between gap-4"
                       >
                         <p className="text-sm text-gray-800 leading-relaxed">
                           {noteText}
@@ -1006,7 +1042,7 @@ function ProfileContent() {
                             const updated = notes.filter((_, i) => i !== idx);
                             saveNotes(updated);
                           }}
-                          className="text-xs text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                          className="text-xs text-gray-400 hover:text-red-600 p-1 rounded-md cursor-pointer"
                           title="Eliminar nota"
                         >
                           ✕
@@ -1025,7 +1061,7 @@ function ProfileContent() {
       {currentTab === 'plan' && (
         <div className="space-y-6">
           {!isAuthenticated ? (
-            <div className="bg-white border border-gray-300 p-12 text-center space-y-4">
+            <div className="bg-white border border-gray-300 rounded-[10px] p-12 text-center space-y-4">
               <UserIcon className="w-12 h-12 mx-auto text-gray-400" />
               <h3 className="text-lg font-bold text-gray-900">
                 Información de suscripción privada
@@ -1036,7 +1072,7 @@ function ProfileContent() {
               <button
                 type="button"
                 onClick={() => router.push('/register')}
-                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-6 py-2.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 Iniciar sesión
               </button>
@@ -1045,7 +1081,7 @@ function ProfileContent() {
             <div className="space-y-6">
               {/* Loading state while verifying subscription */}
               {isLoadingSubscription && !planTier ? (
-                <div className="bg-white border border-gray-300 p-8 text-center space-y-3">
+                <div className="bg-white border border-gray-300 rounded-[10px] p-8 text-center space-y-3">
                   <div className="inline-block w-6 h-6 border-2 border-[#134038] border-t-transparent rounded-full animate-spin" />
                   <p className="text-sm font-semibold text-gray-800">
                     Consultando el estado de tu suscripción en Supabase...
@@ -1055,7 +1091,7 @@ function ProfileContent() {
                   </p>
                 </div>
               ) : subscriptionError ? (
-                <div className="bg-amber-50 border-l-4 border-amber-600 p-6 space-y-3">
+                <div className="bg-amber-50 border-l-4 border-amber-600 rounded-[10px] p-6 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h4 className="text-base font-bold text-amber-900">
                       No se pudo verificar tu suscripción
@@ -1064,7 +1100,7 @@ function ProfileContent() {
                       type="button"
                       onClick={retrySubscription}
                       disabled={isLoadingSubscription}
-                      className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold uppercase tracking-wider cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+                      className="px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer disabled:opacity-50 self-start sm:self-auto"
                     >
                       {isLoadingSubscription ? 'Reintentando...' : 'Reintentar'}
                     </button>
@@ -1078,12 +1114,12 @@ function ProfileContent() {
                 <>
                   {/* Error banner if plan limits query failed */}
                   {limitsError && (
-                    <div className="bg-amber-50 border-l-4 border-amber-600 p-4 flex items-center justify-between gap-3">
+                    <div className="bg-amber-50 border-l-4 border-amber-600 rounded-lg p-4 flex items-center justify-between gap-3">
                       <p className="text-xs text-amber-900">{limitsError}</p>
                       <button
                         type="button"
                         onClick={retrySubscription}
-                        className="px-3 py-1 bg-amber-700 text-white text-xs font-semibold uppercase cursor-pointer shrink-0"
+                        className="px-3 py-1 bg-amber-700 text-white text-xs font-semibold uppercase rounded-lg cursor-pointer shrink-0"
                       >
                         Reintentar
                       </button>
@@ -1159,7 +1195,7 @@ function ProfileContent() {
                         return (
                           <div
                             key={res.key}
-                            className={`bg-white border p-4 space-y-3 flex flex-col justify-between ${
+                            className={`bg-white border rounded-[10px] p-4 space-y-3 flex flex-col justify-between ${
                               status.isAtLimit
                                 ? 'border-[#A3195B] ring-1 ring-[#A3195B]'
                                 : status.isNearLimit
@@ -1173,15 +1209,15 @@ function ProfileContent() {
                                   {res.label}
                                 </span>
                                 {status.isAtLimit ? (
-                                  <span className="px-2 py-0.5 bg-[#A3195B] text-white text-[9px] font-bold uppercase tracking-wider">
+                                  <span className="px-2 py-0.5 bg-[#A3195B] text-white text-[9px] font-bold uppercase tracking-wider rounded-md">
                                     Límite alcanzado
                                   </span>
                                 ) : status.isNearLimit ? (
-                                  <span className="px-2 py-0.5 bg-[#F9B233] text-gray-950 text-[9px] font-bold uppercase tracking-wider">
+                                  <span className="px-2 py-0.5 bg-[#F9B233] text-gray-950 text-[9px] font-bold uppercase tracking-wider rounded-md">
                                     Próximo al límite
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 bg-gray-100 text-gray-700 text-[9px] font-semibold uppercase tracking-wider">
+                                  <span className="px-2 py-0.5 bg-gray-100 text-gray-700 text-[9px] font-semibold uppercase tracking-wider rounded-md">
                                     Disponible
                                   </span>
                                 )}
@@ -1201,9 +1237,9 @@ function ProfileContent() {
                                 </span>
                               </div>
 
-                              <div className="w-full h-2 bg-gray-200 overflow-hidden">
+                              <div className="w-full h-2 bg-gray-200 rounded-md overflow-hidden">
                                 <div
-                                  className="h-full transition-all duration-300"
+                                  className="h-full rounded-md transition-all duration-300"
                                   style={{
                                     width: `${percent}%`,
                                     backgroundColor: status.isAtLimit
@@ -1267,7 +1303,7 @@ function ProfileContent() {
 
                   {/* Upgrade Banner in Plan Tab */}
                   {!isPremium && (
-                    <div className="bg-[#134038] text-white p-6 space-y-4">
+                    <div className="bg-[#134038] text-white rounded-[10px] p-6 space-y-4">
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-1">
                           <span className="text-[10px] uppercase font-bold tracking-widest text-[#F9B233]">
@@ -1285,7 +1321,7 @@ function ProfileContent() {
 
                         <Link
                           href="/premium"
-                          className="px-6 py-3 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider text-center shrink-0 cursor-pointer shadow-md"
+                          className="px-6 py-3 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider rounded-lg text-center shrink-0 cursor-pointer shadow-md"
                         >
                           Ver Planes y Beneficios
                         </Link>
@@ -1302,14 +1338,14 @@ function ProfileContent() {
       {/* Modal Nueva Nota */}
       {showNotesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-md w-full border-2 border-[#134038] p-6 space-y-4">
+          <div className="bg-white max-w-md w-full border-2 border-[#134038] rounded-[10px] p-6 space-y-4">
             <h3 className="text-lg font-bold text-gray-900">Nueva Nota Rápida</h3>
             <textarea
               rows={4}
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
               placeholder="Escribe tus ideas de argumento, diálogos o detalles del mundo..."
-              className="w-full p-3 bg-white border border-gray-300 text-sm focus:outline-none focus:border-[#134038]"
+              className="w-full p-3 bg-white border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#134038]"
             />
             {noteModalError && (
               <p className="text-xs text-red-700 font-semibold">{noteModalError}</p>
@@ -1322,7 +1358,7 @@ function ProfileContent() {
                   setNoteModalError(null);
                   setShowNotesModal(false);
                 }}
-                className="px-4 py-1.5 bg-gray-200 text-gray-800 text-xs font-semibold cursor-pointer"
+                className="px-4 py-1.5 bg-gray-200 text-gray-800 text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1350,7 +1386,7 @@ function ProfileContent() {
                     setShowNotesModal(false);
                   }
                 }}
-                className="px-4 py-1.5 bg-[#A3195B] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-4 py-1.5 bg-[#A3195B] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 Guardar Nota
               </button>
@@ -1362,7 +1398,7 @@ function ProfileContent() {
       {/* Modal Gestionar Carpetas Personalizadas */}
       {showFolderModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white max-w-lg w-full border-2 border-[#134038] p-6 space-y-4 max-h-[85vh] flex flex-col">
+          <div className="bg-white max-w-lg w-full border-2 border-[#134038] rounded-[10px] p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-lg font-bold text-gray-900">Carpetas Personalizadas</h3>
               <button
@@ -1372,7 +1408,7 @@ function ProfileContent() {
                   setNewFolderName('');
                   setShowFolderModal(false);
                 }}
-                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+                className="text-gray-400 hover:text-black font-bold text-lg px-1.5 rounded-md cursor-pointer"
               >
                 ✕
               </button>
@@ -1422,12 +1458,12 @@ function ProfileContent() {
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder="Nombre de carpeta..."
-                  className="sm:col-span-2 h-9 px-3 border border-gray-300 text-sm focus:outline-none focus:border-[#134038]"
+                  className="sm:col-span-2 h-9 px-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#134038]"
                 />
                 <select
                   value={newFolderType}
                   onChange={(e) => setNewFolderType(e.target.value)}
-                  className="h-9 px-2 border border-gray-300 text-xs font-semibold text-gray-800 focus:outline-none focus:border-[#134038]"
+                  className="h-9 px-2 border border-gray-300 rounded-lg text-xs font-semibold text-gray-800 focus:outline-none focus:border-[#134038]"
                 >
                   <option value="characters">Personajes</option>
                   <option value="places">Lugares</option>
@@ -1439,7 +1475,7 @@ function ProfileContent() {
               )}
               <button
                 type="submit"
-                className="w-full py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+                className="w-full py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 + Crear Carpeta
               </button>
@@ -1454,11 +1490,11 @@ function ProfileContent() {
                 customFolders.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between border border-gray-200 px-3 py-2 text-sm"
+                    className="flex items-center justify-between border border-gray-200 rounded-lg px-3 py-2 text-sm"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="font-semibold text-gray-900 truncate">{f.name}</span>
-                      <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold uppercase">
+                      <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold uppercase rounded-md">
                         {f.type === 'characters'
                           ? 'Personajes'
                           : f.type === 'places'
@@ -1472,7 +1508,7 @@ function ProfileContent() {
                         setFolderModalError(null);
                         saveFolders(folders.filter((item) => item.id !== f.id));
                       }}
-                      className="text-xs text-red-600 hover:text-red-800 font-semibold cursor-pointer px-2 py-1"
+                      className="text-xs text-red-600 hover:text-red-800 font-semibold rounded-md cursor-pointer px-2 py-1"
                     >
                       Eliminar
                     </button>
@@ -1488,7 +1524,7 @@ function ProfileContent() {
                   setFolderModalError(null);
                   setShowFolderModal(false);
                 }}
-                className="px-4 py-1.5 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+                className="px-4 py-1.5 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 Cerrar
               </button>
