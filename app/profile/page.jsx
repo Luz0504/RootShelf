@@ -3,9 +3,11 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useRootShelf } from '../../src/context/RootShelfContext';
+import { useRootShelf, INITIAL_FOLDER_IDS } from '../../src/context/RootShelfContext';
 import { VectorPlusIcon, UserIcon, ArrowBackIcon } from '../../src/components/Icons';
 import { BookCover } from '../../src/components/BookCover';
+import { ResourceActionsMenu } from '../../src/components/ResourceActionsMenu';
+import { DeleteConfirmModal } from '../../src/components/DeleteConfirmModal';
 
 const PRESET_STATUSES = [
   { label: 'Disponible', color: '#134038' },
@@ -26,13 +28,22 @@ function ProfileContent() {
     logout,
     setShowAuthPrompt,
     stories,
-    characters,
-    places,
-    objects,
+    workspaceCharacters,
+    workspacePlaces,
+    workspaceObjects,
     notes,
     saveNotes,
     folders,
+    saveFolders,
     isStoryOwner,
+    isDummyRecord,
+    canDeleteRecord,
+    getLinkedStories,
+    deleteStory,
+    deleteCharacter,
+    deletePlace,
+    deleteObject,
+    profileError,
     planTier,
     isPremium,
     planLimits,
@@ -76,11 +87,21 @@ function ProfileContent() {
     }
   }, [currentUser]);
 
-  // Notes state
+  // Notes & Folders modal state
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [newNote, setNewNote] = useState('');
+  const [noteModalError, setNoteModalError] = useState(null);
   const [editingNoteIndex, setEditingNoteIndex] = useState(null);
   const [editingNoteText, setEditingNoteText] = useState('');
+
+  const [showFolderModal, setShowFolderModal] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderType, setNewFolderType] = useState('characters');
+  const [folderModalError, setFolderModalError] = useState(null);
+
+  const [deleteState, setDeleteState] = useState(null);
+  const [isDeletingResource, setIsDeletingResource] = useState(false);
+  const [deleteResourceError, setDeleteResourceError] = useState(null);
 
   const avatarInputRef = useRef(null);
 
@@ -125,9 +146,47 @@ function ProfileContent() {
     }
   };
 
-  // Filter user stories
+  const handleConfirmResourceDelete = async () => {
+    if (!deleteState?.item || isDeletingResource) return;
+    setDeleteResourceError(null);
+    setIsDeletingResource(true);
+    try {
+      let res;
+      if (deleteState.resourceType === 'historia') {
+        res = await deleteStory(deleteState.item.id);
+      } else if (deleteState.resourceType === 'personaje') {
+        res = await deleteCharacter(deleteState.item.id);
+      } else if (deleteState.resourceType === 'lugar') {
+        res = await deletePlace(deleteState.item.id);
+      } else if (deleteState.resourceType === 'objeto') {
+        res = await deleteObject(deleteState.item.id);
+      }
+
+      if (!res?.success) {
+        setDeleteResourceError(
+          res?.error || `No se pudo eliminar ${deleteState.resourceType === 'historia' ? 'la historia' : `el ${deleteState.resourceType}`}.`
+        );
+        return;
+      }
+      setDeleteState(null);
+    } finally {
+      setIsDeletingResource(false);
+    }
+  };
+
+  // Filter user stories & workspace resources by ownership
   const userWrittenStories = isAuthenticated
     ? stories.filter((s) => isStoryOwner(s))
+    : [];
+
+  const myCharacters = isAuthenticated ? workspaceCharacters : [];
+
+  const myPlaces = isAuthenticated ? workspacePlaces : [];
+
+  const myObjects = isAuthenticated ? workspaceObjects : [];
+
+  const customFolders = isAuthenticated
+    ? folders.filter((f) => f && f.id && !INITIAL_FOLDER_IDS.has(f.id))
     : [];
 
   const readStories = isAuthenticated
@@ -403,6 +462,12 @@ function ProfileContent() {
         </div>
       </div>
 
+      {isAuthenticated && profileError && (
+        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+          No se pudo verificar o inicializar tu perfil en la base de datos ({profileError}). Revisá tu sesión antes de crear contenido.
+        </div>
+      )}
+
       {/* Tabs Row */}
       <div className="border-b border-gray-300 flex items-center gap-2 md:gap-4 overflow-x-auto">
         <button
@@ -581,15 +646,29 @@ function ProfileContent() {
                           <h3 className="text-lg font-bold text-gray-900 line-clamp-1">
                             {story.title}
                           </h3>
-                          {story.isDraft ? (
-                            <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-bold uppercase">
-                              Borrador
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold uppercase">
-                              Publicado
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {story.isDraft ? (
+                              <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-[10px] font-bold uppercase">
+                                Borrador
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold uppercase">
+                                Publicado
+                              </span>
+                            )}
+                            <ResourceActionsMenu
+                              editHref={`/stories/${story.id}/edit`}
+                              editLabel="Editar detalles"
+                              secondaryHref={`/reader/${story.id}`}
+                              secondaryLabel="Leer historia"
+                              canDelete={canDeleteRecord(story)}
+                              ariaLabel={`Opciones de ${story.title}`}
+                              onDelete={() => {
+                                setDeleteResourceError(null);
+                                setDeleteState({ resourceType: 'historia', item: story });
+                              }}
+                            />
+                          </div>
                         </div>
                         <p className="text-xs text-gray-500 font-medium">
                           {story.genre} • {story.chapters?.length || 0} capítulos
@@ -662,7 +741,7 @@ function ProfileContent() {
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
                     }`}
                   >
-                    Personajes ({characters.length})
+                    Personajes ({myCharacters.length})
                   </button>
                   <button
                     type="button"
@@ -673,7 +752,7 @@ function ProfileContent() {
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
                     }`}
                   >
-                    Lugares ({places.length})
+                    Lugares ({myPlaces.length})
                   </button>
                   <button
                     type="button"
@@ -684,7 +763,7 @@ function ProfileContent() {
                         : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
                     }`}
                   >
-                    Objetos ({objects.length})
+                    Objetos ({myObjects.length})
                   </button>
                   <button
                     type="button"
@@ -730,7 +809,10 @@ function ProfileContent() {
                   {workspaceSubTab === 'notas' && (
                     <button
                       type="button"
-                      onClick={() => setShowNotesModal(true)}
+                      onClick={() => {
+                        setNoteModalError(null);
+                        setShowNotesModal(true);
+                      }}
                       className="px-3 py-1.5 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
                     >
                       <VectorPlusIcon className="w-3.5 h-3.5 text-white" />
@@ -742,100 +824,197 @@ function ProfileContent() {
 
               {/* Personajes */}
               {workspaceSubTab === 'personajes' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {characters.map((ch) => (
-                    <Link
-                      key={ch.id}
-                      href={`/characters/${ch.id}/edit`}
-                      className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-bold text-gray-900 text-sm">
-                          {ch.firstName} {ch.lastName}
-                        </h4>
-                        <span className="text-[10px] font-bold uppercase text-[#A3195B] bg-[#A3195B]/10 px-2 py-0.5">
-                          {ch.roleInStory || 'Personaje'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-600 line-clamp-2">
-                        {ch.description || 'Sin descripción.'}
-                      </p>
-                    </Link>
-                  ))}
-                </div>
+                myCharacters.length === 0 ? (
+                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                    Aún no creaste ningún personaje.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {myCharacters.map((ch) => {
+                      const fullName = `${ch.firstName || ''} ${ch.lastName || ''}`.trim() || 'Personaje';
+                      const canDelete = canDeleteRecord(ch);
+                      return (
+                        <div
+                          key={ch.id}
+                          className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors relative"
+                        >
+                          <Link
+                            href={`/characters/${ch.id}/edit`}
+                            className="absolute inset-0 z-0"
+                            aria-label={`Ver o editar ${fullName}`}
+                          />
+                          <div className="relative z-20 flex items-center justify-between gap-2 pointer-events-none">
+                            <h4 className="font-bold text-gray-900 text-sm truncate">
+                              {fullName}
+                            </h4>
+                            <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
+                              {isDummyRecord(ch) && (
+                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5">
+                                  Ejemplo
+                                </span>
+                              )}
+                              <span className="text-[10px] font-bold uppercase text-[#A3195B] bg-[#A3195B]/10 px-2 py-0.5">
+                                {ch.roleInStory || 'Personaje'}
+                              </span>
+                              <ResourceActionsMenu
+                                editHref={`/characters/${ch.id}/edit`}
+                                editLabel={canDelete ? 'Editar personaje' : 'Ver ejemplo'}
+                                canDelete={canDelete}
+                                ariaLabel={`Opciones de ${fullName}`}
+                                onDelete={() => {
+                                  setDeleteResourceError(null);
+                                  setDeleteState({ resourceType: 'personaje', item: ch });
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <p className="relative z-10 text-xs text-gray-600 line-clamp-2 pointer-events-none">
+                            {ch.description || 'Sin descripción.'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
               )}
 
               {/* Lugares */}
               {workspaceSubTab === 'lugares' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {places.map((pl) => (
-                    <Link
-                      key={pl.id}
-                      href={`/places/${pl.id}/edit`}
-                      className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-bold text-gray-900 text-sm">{pl.name}</h4>
-                        <span className="text-[10px] font-bold text-gray-500">
-                          {pl.location}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-600 line-clamp-2">
-                        {pl.description || 'Sin descripción.'}
-                      </p>
-                    </Link>
-                  ))}
-                </div>
+                myPlaces.length === 0 ? (
+                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                    Aún no creaste ningún lugar.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {myPlaces.map((pl) => {
+                      const canDelete = canDeleteRecord(pl);
+                      return (
+                        <div
+                          key={pl.id}
+                          className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors relative"
+                        >
+                          <Link
+                            href={`/places/${pl.id}/edit`}
+                            className="absolute inset-0 z-0"
+                            aria-label={`Ver o editar ${pl.name}`}
+                          />
+                          <div className="relative z-20 flex items-center justify-between gap-2 pointer-events-none">
+                            <h4 className="font-bold text-gray-900 text-sm truncate">{pl.name}</h4>
+                            <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
+                              {isDummyRecord(pl) && (
+                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5">
+                                  Ejemplo
+                                </span>
+                              )}
+                              <span className="text-[10px] font-bold text-gray-500">
+                                {pl.location}
+                              </span>
+                              <ResourceActionsMenu
+                                editHref={`/places/${pl.id}/edit`}
+                                editLabel={canDelete ? 'Editar lugar' : 'Ver ejemplo'}
+                                canDelete={canDelete}
+                                ariaLabel={`Opciones de ${pl.name}`}
+                                onDelete={() => {
+                                  setDeleteResourceError(null);
+                                  setDeleteState({ resourceType: 'lugar', item: pl });
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <p className="relative z-10 text-xs text-gray-600 line-clamp-2 pointer-events-none">
+                            {pl.description || 'Sin descripción.'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
               )}
 
               {/* Objetos */}
               {workspaceSubTab === 'objetos' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {objects.map((ob) => (
-                    <Link
-                      key={ob.id}
-                      href={`/objects/${ob.id}/edit`}
-                      className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-bold text-gray-900 text-sm">{ob.name}</h4>
-                        <span className="text-[10px] font-bold text-gray-500">
-                          {ob.location}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-600 line-clamp-2">
-                        {ob.description || 'Sin descripción.'}
-                      </p>
-                    </Link>
-                  ))}
-                </div>
+                myObjects.length === 0 ? (
+                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                    Aún no creaste ningún objeto.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {myObjects.map((ob) => {
+                      const canDelete = canDeleteRecord(ob);
+                      return (
+                        <div
+                          key={ob.id}
+                          className="bg-white border border-gray-300 p-4 space-y-2 hover:border-[#134038] transition-colors relative"
+                        >
+                          <Link
+                            href={`/objects/${ob.id}/edit`}
+                            className="absolute inset-0 z-0"
+                            aria-label={`Ver o editar ${ob.name}`}
+                          />
+                          <div className="relative z-20 flex items-center justify-between gap-2 pointer-events-none">
+                            <h4 className="font-bold text-gray-900 text-sm truncate">{ob.name}</h4>
+                            <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
+                              {isDummyRecord(ob) && (
+                                <span className="text-[10px] font-bold uppercase text-gray-950 bg-[#F9B233] px-1.5 py-0.5">
+                                  Ejemplo
+                                </span>
+                              )}
+                              <span className="text-[10px] font-bold text-gray-500">
+                                {ob.location}
+                              </span>
+                              <ResourceActionsMenu
+                                editHref={`/objects/${ob.id}/edit`}
+                                editLabel={canDelete ? 'Editar objeto' : 'Ver ejemplo'}
+                                canDelete={canDelete}
+                                ariaLabel={`Opciones de ${ob.name}`}
+                                onDelete={() => {
+                                  setDeleteResourceError(null);
+                                  setDeleteState({ resourceType: 'objeto', item: ob });
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <p className="relative z-10 text-xs text-gray-600 line-clamp-2 pointer-events-none">
+                            {ob.description || 'Sin descripción.'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
               )}
 
               {/* Notas */}
               {workspaceSubTab === 'notas' && (
-                <div className="space-y-3">
-                  {notes.map((noteText, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-white border border-gray-300 p-4 flex items-start justify-between gap-4"
-                    >
-                      <p className="text-sm text-gray-800 leading-relaxed">
-                        {noteText}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const updated = notes.filter((_, i) => i !== idx);
-                          saveNotes(updated);
-                        }}
-                        className="text-xs text-gray-400 hover:text-red-600 p-1 cursor-pointer"
-                        title="Eliminar nota"
+                notes.length === 0 ? (
+                  <div className="bg-white border border-gray-300 p-8 text-center text-sm text-gray-600">
+                    No tenés notas rápidas guardadas todavía.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {notes.map((noteText, idx) => (
+                      <div
+                        key={idx}
+                        className="bg-white border border-gray-300 p-4 flex items-start justify-between gap-4"
                       >
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                        <p className="text-sm text-gray-800 leading-relaxed">
+                          {noteText}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = notes.filter((_, i) => i !== idx);
+                            saveNotes(updated);
+                          }}
+                          className="text-xs text-gray-400 hover:text-red-600 p-1 cursor-pointer"
+                          title="Eliminar nota"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )
               )}
             </div>
           )}
@@ -954,12 +1133,21 @@ function ProfileContent() {
                           key: 'notes',
                           label: 'Notas Rápidas',
                           desc: 'Apuntes en borrador (local)',
-                          action: () => setShowNotesModal(true),
+                          action: () => {
+                            setNoteModalError(null);
+                            setShowNotesModal(true);
+                          },
+                          actionLabel: '+ Crear nota',
                         },
                         {
                           key: 'folders',
                           label: 'Carpetas',
                           desc: 'Agrupaciones de contenido personalizadas',
+                          action: () => {
+                            setFolderModalError(null);
+                            setShowFolderModal(true);
+                          },
+                          actionLabel: '+ Gestionar carpetas',
                         },
                       ].map((res) => {
                         const status = checkResourceLimit(res.key);
@@ -1065,7 +1253,7 @@ function ProfileContent() {
                                   onClick={res.action}
                                   className="text-[11px] font-semibold text-[#134038] hover:underline cursor-pointer"
                                 >
-                                  + Crear nota
+                                  {res.actionLabel || '+ Crear'}
                                 </button>
                               ) : (
                                 <span className="text-[10px] text-gray-400">Espacio local</span>
@@ -1123,11 +1311,15 @@ function ProfileContent() {
               placeholder="Escribe tus ideas de argumento, diálogos o detalles del mundo..."
               className="w-full p-3 bg-white border border-gray-300 text-sm focus:outline-none focus:border-[#134038]"
             />
+            {noteModalError && (
+              <p className="text-xs text-red-700 font-semibold">{noteModalError}</p>
+            )}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setNewNote('');
+                  setNoteModalError(null);
                   setShowNotesModal(false);
                 }}
                 className="px-4 py-1.5 bg-gray-200 text-gray-800 text-xs font-semibold cursor-pointer"
@@ -1138,13 +1330,22 @@ function ProfileContent() {
                 type="button"
                 onClick={() => {
                   if (newNote.trim()) {
+                    setNoteModalError(null);
                     const check = checkResourceLimit('notes');
                     if (!check.canCreate) {
                       setShowNotesModal(false);
                       openPlanLimitModal('notes');
                       return;
                     }
-                    saveNotes([...notes, newNote.trim()]);
+                    const res = saveNotes([...notes, newNote.trim()]);
+                    if (!res?.success) {
+                      if (res?.limitReached) {
+                        setShowNotesModal(false);
+                      } else {
+                        setNoteModalError(res?.error || 'No se pudo guardar la nota.');
+                      }
+                      return;
+                    }
                     setNewNote('');
                     setShowNotesModal(false);
                   }
@@ -1157,6 +1358,182 @@ function ProfileContent() {
           </div>
         </div>
       )}
+
+      {/* Modal Gestionar Carpetas Personalizadas */}
+      {showFolderModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white max-w-lg w-full border-2 border-[#134038] p-6 space-y-4 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between border-b pb-2">
+              <h3 className="text-lg font-bold text-gray-900">Carpetas Personalizadas</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setFolderModalError(null);
+                  setNewFolderName('');
+                  setShowFolderModal(false);
+                }}
+                className="text-gray-400 hover:text-black font-bold text-lg cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setFolderModalError(null);
+                const trimmed = newFolderName.trim();
+                if (!trimmed) return;
+
+                const check = checkResourceLimit('folders');
+                if (!check.canCreate) {
+                  if (check.reason === 'limit_reached') {
+                    setShowFolderModal(false);
+                    openPlanLimitModal('folders');
+                  } else {
+                    setFolderModalError('No se pudo verificar el límite de carpetas.');
+                  }
+                  return;
+                }
+
+                const newFolder = {
+                  id: `folder-${Date.now()}`,
+                  name: trimmed,
+                  type: newFolderType,
+                };
+
+                const res = saveFolders([...folders, newFolder]);
+                if (!res?.success) {
+                  if (res?.limitReached) {
+                    setShowFolderModal(false);
+                  } else {
+                    setFolderModalError(res?.error || 'No se pudo crear la carpeta.');
+                  }
+                  return;
+                }
+
+                setNewFolderName('');
+              }}
+              className="space-y-3"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder="Nombre de carpeta..."
+                  className="sm:col-span-2 h-9 px-3 border border-gray-300 text-sm focus:outline-none focus:border-[#134038]"
+                />
+                <select
+                  value={newFolderType}
+                  onChange={(e) => setNewFolderType(e.target.value)}
+                  className="h-9 px-2 border border-gray-300 text-xs font-semibold text-gray-800 focus:outline-none focus:border-[#134038]"
+                >
+                  <option value="characters">Personajes</option>
+                  <option value="places">Lugares</option>
+                  <option value="objects">Objetos</option>
+                </select>
+              </div>
+              {folderModalError && (
+                <p className="text-xs text-red-700 font-semibold">{folderModalError}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full py-2 bg-[#A3195B] hover:bg-[#8e154f] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                + Crear Carpeta
+              </button>
+            </form>
+
+            <div className="flex-1 overflow-y-auto space-y-2 border-t pt-3">
+              {customFolders.length === 0 ? (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  Todavía no creaste carpetas personalizadas (las carpetas predeterminadas no consumen espacio de tu plan).
+                </p>
+              ) : (
+                customFolders.map((f) => (
+                  <div
+                    key={f.id}
+                    className="flex items-center justify-between border border-gray-200 px-3 py-2 text-sm"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-semibold text-gray-900 truncate">{f.name}</span>
+                      <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] font-bold uppercase">
+                        {f.type === 'characters'
+                          ? 'Personajes'
+                          : f.type === 'places'
+                          ? 'Lugares'
+                          : 'Objetos'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFolderModalError(null);
+                        saveFolders(folders.filter((item) => item.id !== f.id));
+                      }}
+                      className="text-xs text-red-600 hover:text-red-800 font-semibold cursor-pointer px-2 py-1"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="pt-2 border-t flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setFolderModalError(null);
+                  setShowFolderModal(false);
+                }}
+                className="px-4 py-1.5 bg-[#134038] text-white text-xs font-semibold uppercase tracking-wider cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <DeleteConfirmModal
+        isOpen={Boolean(deleteState)}
+        resourceType={deleteState?.resourceType || 'historia'}
+        resourceName={
+          deleteState?.resourceType === 'personaje'
+            ? `${deleteState?.item?.firstName || ''} ${deleteState?.item?.lastName || ''}`.trim()
+            : deleteState?.resourceType === 'historia'
+            ? deleteState?.item?.title || ''
+            : deleteState?.item?.name || ''
+        }
+        chapterCount={
+          deleteState?.resourceType === 'historia'
+            ? deleteState?.item?.chapters?.length || 0
+            : 0
+        }
+        linkedStories={
+          deleteState?.item && deleteState.resourceType !== 'historia'
+            ? getLinkedStories(
+                deleteState.resourceType === 'personaje'
+                  ? 'character'
+                  : deleteState.resourceType === 'lugar'
+                  ? 'place'
+                  : 'object',
+                deleteState.item
+              )
+            : []
+        }
+        isDeleting={isDeletingResource}
+        error={deleteResourceError}
+        onConfirm={handleConfirmResourceDelete}
+        onCancel={() => {
+          if (!isDeletingResource) {
+            setDeleteState(null);
+            setDeleteResourceError(null);
+          }
+        }}
+      />
     </div>
   );
 }

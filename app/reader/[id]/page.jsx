@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useRootShelf } from '../../../src/context/RootShelfContext';
 import { ArrowBackIcon } from '../../../src/components/Icons';
 import { BookCover } from '../../../src/components/BookCover';
+import { ResourceActionsMenu } from '../../../src/components/ResourceActionsMenu';
+import { DeleteConfirmModal } from '../../../src/components/DeleteConfirmModal';
 
 export default function ReaderPage() {
   const params = useParams();
@@ -15,15 +17,20 @@ export default function ReaderPage() {
     stories,
     isAuthenticated,
     isStoryOwner,
-    saveStories,
+    canDeleteRecord,
+    deleteStory,
     setShowAuthPrompt,
   } = useRootShelf();
 
   const story = stories.find((s) => s.id === storyId) || stories[0];
   const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   // Author check: reliable verification based on authorId & currentUserId
   const canEdit = isStoryOwner(story);
+  const canDelete = canDeleteRecord(story);
 
   const currentChapter = story?.chapters?.[currentChapterIndex] || story?.chapters?.[0];
 
@@ -57,10 +64,27 @@ export default function ReaderPage() {
     router.push(`/stories/${story.id}/edit`);
   };
 
+  const handleConfirmDeleteStory = async () => {
+    if (!story || !canDelete || isDeleting) return;
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const res = await deleteStory(story.id);
+      if (!res?.success) {
+        setDeleteError(res?.error || 'No se pudo eliminar la historia.');
+        return;
+      }
+      setShowDeleteModal(false);
+      router.push('/profile?tab=escritos');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="w-full max-w-7xl mx-auto px-4 md:px-8 py-6 space-y-6">
       {/* Top Bar: Volver + Edit Story Details button (only visible to authenticated owner) */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={handleBackClick}
@@ -72,13 +96,28 @@ export default function ReaderPage() {
         </button>
 
         {canEdit && (
-          <button
-            type="button"
-            onClick={handleEditDetailsClick}
-            className="px-4 py-2 bg-[#134038] hover:bg-[#0e2e28] text-white text-xs font-semibold tracking-wide transition-colors cursor-pointer"
-          >
-            Editar Detalles de la Historia
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleEditDetailsClick}
+              className="px-4 py-2 bg-[#134038] hover:bg-[#0e2e28] text-white text-xs font-semibold tracking-wide transition-colors cursor-pointer"
+            >
+              Editar Detalles de la Historia
+            </button>
+            <ResourceActionsMenu
+              editHref={`/stories/${story.id}/edit`}
+              editLabel="Editar detalles"
+              secondaryHref={`/stories/${story.id}/chapters/create`}
+              secondaryLabel="+ Nuevo capítulo"
+              canDelete={canDelete}
+              buttonClassName="w-8 h-8 bg-white hover:bg-gray-100 text-gray-800 border border-gray-300"
+              ariaLabel={`Opciones de ${story.title}`}
+              onDelete={() => {
+                setDeleteError(null);
+                setShowDeleteModal(true);
+              }}
+            />
+          </div>
         )}
       </div>
 
@@ -216,6 +255,22 @@ export default function ReaderPage() {
           )}
         </div>
       </div>
+
+      <DeleteConfirmModal
+        isOpen={showDeleteModal}
+        resourceType="historia"
+        resourceName={story.title}
+        chapterCount={story.chapters?.length || 0}
+        isDeleting={isDeleting}
+        error={deleteError}
+        onConfirm={handleConfirmDeleteStory}
+        onCancel={() => {
+          if (!isDeleting) {
+            setShowDeleteModal(false);
+            setDeleteError(null);
+          }
+        }}
+      />
     </div>
   );
 }

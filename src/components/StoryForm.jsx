@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useRootShelf } from '../context/RootShelfContext';
 import { ArrowBackIcon, VectorPlusIcon, SearchIcon } from './Icons';
 import { ImagePickerBox } from './ImagePickerBox';
+import { DeleteConfirmModal } from './DeleteConfirmModal';
 
 export function StoryForm({ initialStory = null }) {
   const router = useRouter();
@@ -13,8 +14,12 @@ export function StoryForm({ initialStory = null }) {
     currentUser,
     stories,
     saveStories,
-    characters,
-    places,
+    deleteStory,
+    canDeleteRecord,
+    profileError,
+    workspaceCharacters,
+    workspacePlaces,
+    isDummyRecord,
     checkResourceLimit,
     openPlanLimitModal,
     allPlanLimits,
@@ -55,6 +60,13 @@ export function StoryForm({ initialStory = null }) {
 
   const [showCharModal, setShowCharModal] = useState(false);
   const [showPlaceModal, setShowPlaceModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+
+  const canDelete = Boolean(initialStory && canDeleteRecord(initialStory));
 
   const handleDeleteChapter = (chId) => {
     if (chapters.length <= 1) {
@@ -64,9 +76,30 @@ export function StoryForm({ initialStory = null }) {
     setChapters(updated);
   };
 
+  const handleDeleteStory = async () => {
+    if (!initialStory || !canDelete || isDeleting || isSubmitting) return;
+    setSaveError(null);
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const res = await deleteStory(initialStory.id);
+      if (!res?.success) {
+        const msg = res?.error || 'No se pudo eliminar la historia.';
+        setDeleteError(msg);
+        setSaveError(msg);
+        return;
+      }
+      setConfirmDelete(false);
+      router.push('/profile?tab=escritos');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const handleSubmit = async (e, andWriteChapter = false) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || isSubmitting || isDeleting) return;
+    setSaveError(null);
 
     if (initialStory) {
       // Editing existing story
@@ -87,18 +120,37 @@ export function StoryForm({ initialStory = null }) {
       const updatedStories = stories.map((s) =>
         s.id === initialStory.id ? updatedStory : s
       );
-      await saveStories(updatedStories);
+      setIsSubmitting(true);
+      try {
+        const res = await saveStories(updatedStories);
+        if (!res?.success) {
+          if (!res?.limitReached) {
+            setSaveError(res?.error || 'No se pudieron guardar los cambios de la historia.');
+          }
+          return;
+        }
 
-      if (andWriteChapter) {
-        router.push(`/stories/${initialStory.id}/chapters/create`);
-      } else {
-        router.push(`/reader/${initialStory.id}`);
+        if (andWriteChapter) {
+          router.push(`/stories/${initialStory.id}/chapters/create`);
+        } else {
+          router.push(`/reader/${initialStory.id}`);
+        }
+      } finally {
+        setIsSubmitting(false);
       }
     } else {
       // Creating new story: validate limit
       const check = checkResourceLimit('stories');
       if (!check.canCreate) {
-        openPlanLimitModal('stories');
+        if (check.reason === 'limit_reached') {
+          openPlanLimitModal('stories');
+        } else {
+          setSaveError(
+            check.isLoading
+              ? 'Verificando el estado de tu plan. Intentá de nuevo en un instante.'
+              : 'Debés iniciar sesión con un perfil válido para crear historias.'
+          );
+        }
         return;
       }
 
@@ -123,15 +175,24 @@ export function StoryForm({ initialStory = null }) {
         chapters: chapters && chapters.length > 0 ? chapters : [],
       };
 
-      const res = await saveStories([...stories, newStory]);
-      if (res && res.limitReached) {
-        return;
-      }
+      setIsSubmitting(true);
+      try {
+        const res = await saveStories([...stories, newStory]);
+        if (!res?.success) {
+          if (!res?.limitReached) {
+            setSaveError(res?.error || 'No se pudo guardar la historia en la base de datos.');
+          }
+          return;
+        }
 
-      if (andWriteChapter) {
-        router.push(`/stories/${newStoryId}/chapters/create`);
-      } else {
-        router.push(`/reader/${newStoryId}`);
+        const createdStoryId = res.createdId || newStoryId;
+        if (andWriteChapter) {
+          router.push(`/stories/${createdStoryId}/chapters/create`);
+        } else {
+          router.push(`/reader/${createdStoryId}`);
+        }
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -195,6 +256,12 @@ export function StoryForm({ initialStory = null }) {
                     : ''
                 }.`}
           </p>
+        </div>
+      )}
+
+      {(saveError || profileError) && (
+        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+          {saveError || profileError}
         </div>
       )}
 
@@ -271,7 +338,9 @@ export function StoryForm({ initialStory = null }) {
             {selectedCharacters.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {selectedCharacters.map((cId) => {
-                  const char = characters.find((c) => c.id === cId);
+                  const char = workspaceCharacters.find(
+                    (c) => c.id === cId || (c.mockId && c.mockId === cId)
+                  );
                   return (
                     <span
                       key={cId}
@@ -321,7 +390,9 @@ export function StoryForm({ initialStory = null }) {
             {selectedPlaces.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {selectedPlaces.map((pId) => {
-                  const place = places.find((p) => p.id === pId);
+                  const place = workspacePlaces.find(
+                    (p) => p.id === pId || (p.mockId && p.mockId === pId)
+                  );
                   return (
                     <span
                       key={pId}
@@ -498,11 +569,13 @@ export function StoryForm({ initialStory = null }) {
           <div className="pt-4 space-y-2">
             <button
               type="button"
-              disabled={!initialStory && (storyLimit.isAtLimit || storyLimit.isLoading)}
+              disabled={isSubmitting || isDeleting || (!initialStory && (storyLimit.isAtLimit || storyLimit.isLoading))}
               onClick={(e) => handleSubmit(e, !initialStory)}
               className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-white font-bold text-sm uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233]"
             >
-              {initialStory
+              {isSubmitting
+                ? 'Guardando...'
+                : initialStory
                 ? 'Guardar Cambios de la Historia'
                 : storyLimit.isLoading
                 ? 'Verificando plan...'
@@ -514,12 +587,28 @@ export function StoryForm({ initialStory = null }) {
             {!initialStory && (
               <button
                 type="button"
-                disabled={storyLimit.isAtLimit || storyLimit.isLoading}
+                disabled={isSubmitting || storyLimit.isAtLimit || storyLimit.isLoading}
                 onClick={(e) => handleSubmit(e, false)}
                 className="w-full py-2.5 bg-white border border-gray-400 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] text-gray-800 font-semibold text-xs uppercase tracking-wider transition-all duration-150 cursor-pointer"
               >
-                Guardar historia como borrador
+                {isSubmitting ? 'Guardando...' : 'Guardar historia como borrador'}
               </button>
+            )}
+
+            {initialStory && canDelete && (
+              <div className="pt-2 border-t border-gray-200">
+                <button
+                  type="button"
+                  disabled={isSubmitting || isDeleting}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setConfirmDelete(true);
+                  }}
+                  className="w-full py-2.5 bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  Eliminar historia
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -540,36 +629,49 @@ export function StoryForm({ initialStory = null }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
-              {characters.map((c) => {
-                const isSelected = selectedCharacters.includes(c.id);
-                return (
-                  <div
-                    key={c.id}
-                    onClick={() => {
-                      if (isSelected) {
-                        setSelectedCharacters(selectedCharacters.filter((id) => id !== c.id));
-                      } else {
-                        setSelectedCharacters([...selectedCharacters, c.id]);
-                      }
-                    }}
-                    className={`p-3 border cursor-pointer flex items-center justify-between transition-colors ${
-                      isSelected
-                        ? 'border-[#F9B233] bg-[#F9B233]/15'
-                        : 'border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    <div>
-                      <h4 className="font-bold text-sm text-gray-900">
-                        {c.firstName} {c.lastName}
-                      </h4>
-                      <p className="text-xs text-gray-600 line-clamp-1">{c.roleInStory}</p>
+              {workspaceCharacters.length === 0 ? (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  Todavía no hay personajes disponibles.
+                </p>
+              ) : (
+                workspaceCharacters.map((c) => {
+                  const isSelected = selectedCharacters.includes(c.id);
+                  return (
+                    <div
+                      key={c.id}
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedCharacters(selectedCharacters.filter((id) => id !== c.id));
+                        } else {
+                          setSelectedCharacters([...selectedCharacters, c.id]);
+                        }
+                      }}
+                      className={`p-3 border cursor-pointer flex items-center justify-between transition-colors ${
+                        isSelected
+                          ? 'border-[#F9B233] bg-[#F9B233]/15'
+                          : 'border-gray-300 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="font-bold text-sm text-gray-900">
+                            {c.firstName} {c.lastName}
+                          </h4>
+                          {isDummyRecord(c) && (
+                            <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                              Ejemplo
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-600 line-clamp-1">{c.roleInStory}</p>
+                      </div>
+                      <span className="text-xs font-bold text-[#134038]">
+                        {isSelected ? '✓ Seleccionado' : '+ Seleccionar'}
+                      </span>
                     </div>
-                    <span className="text-xs font-bold text-[#134038]">
-                      {isSelected ? '✓ Seleccionado' : '+ Seleccionar'}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
             <div className="pt-2 border-t flex justify-end">
               <button
@@ -599,34 +701,47 @@ export function StoryForm({ initialStory = null }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
-              {places.map((p) => {
-                const isSelected = selectedPlaces.includes(p.id);
-                return (
-                  <div
-                    key={p.id}
-                    onClick={() => {
-                      if (isSelected) {
-                        setSelectedPlaces(selectedPlaces.filter((id) => id !== p.id));
-                      } else {
-                        setSelectedPlaces([...selectedPlaces, p.id]);
-                      }
-                    }}
-                    className={`p-3 border cursor-pointer flex items-center justify-between transition-colors ${
-                      isSelected
-                        ? 'border-[#134038] bg-[#134038]/15'
-                        : 'border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    <div>
-                      <h4 className="font-bold text-sm text-gray-900">{p.name}</h4>
-                      <p className="text-xs text-gray-600 line-clamp-1">{p.location}</p>
+              {workspacePlaces.length === 0 ? (
+                <p className="text-xs text-gray-500 text-center py-4">
+                  Todavía no hay lugares disponibles.
+                </p>
+              ) : (
+                workspacePlaces.map((p) => {
+                  const isSelected = selectedPlaces.includes(p.id);
+                  return (
+                    <div
+                      key={p.id}
+                      onClick={() => {
+                        if (isSelected) {
+                          setSelectedPlaces(selectedPlaces.filter((id) => id !== p.id));
+                        } else {
+                          setSelectedPlaces([...selectedPlaces, p.id]);
+                        }
+                      }}
+                      className={`p-3 border cursor-pointer flex items-center justify-between transition-colors ${
+                        isSelected
+                          ? 'border-[#134038] bg-[#134038]/15'
+                          : 'border-gray-300 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="font-bold text-sm text-gray-900">{p.name}</h4>
+                          {isDummyRecord(p) && (
+                            <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                              Ejemplo
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-600 line-clamp-1">{p.location}</p>
+                      </div>
+                      <span className="text-xs font-bold text-[#134038]">
+                        {isSelected ? '✓ Seleccionado' : '+ Seleccionar'}
+                      </span>
                     </div>
-                    <span className="text-xs font-bold text-[#134038]">
-                      {isSelected ? '✓ Seleccionado' : '+ Seleccionar'}
-                    </span>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </div>
             <div className="pt-2 border-t flex justify-end">
               <button
@@ -640,6 +755,21 @@ export function StoryForm({ initialStory = null }) {
           </div>
         </div>
       )}
+      <DeleteConfirmModal
+        isOpen={confirmDelete}
+        resourceType="historia"
+        resourceName={initialStory?.title || title}
+        chapterCount={chapters.length}
+        isDeleting={isDeleting}
+        error={deleteError}
+        onConfirm={handleDeleteStory}
+        onCancel={() => {
+          if (!isDeleting) {
+            setConfirmDelete(false);
+            setDeleteError(null);
+          }
+        }}
+      />
     </div>
   );
 }

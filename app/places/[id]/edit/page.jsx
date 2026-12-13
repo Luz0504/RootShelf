@@ -10,18 +10,31 @@ export default function PlaceEditPage() {
   const router = useRouter();
   const placeId = params?.id;
 
-  const { places, isAuthenticated, isMounted, setShowAuthPrompt } = useRootShelf();
-  const place = places.find((p) => p.id === placeId);
+  const {
+    workspacePlaces,
+    isAuthenticated,
+    isMounted,
+    isWorkspaceResource,
+    setShowAuthPrompt,
+  } = useRootShelf();
+  const place = workspacePlaces.find((p) => String(p.id) === String(placeId));
 
   useEffect(() => {
-    if (isMounted && !isAuthenticated) {
-      setShowAuthPrompt(true);
-      router.push('/');
+    if (isMounted) {
+      if (!isAuthenticated) {
+        setShowAuthPrompt(true);
+        router.push('/');
+        return;
+      }
+      if (place && !isWorkspaceResource(place)) {
+        router.push('/places');
+      }
     }
-  }, [isMounted, isAuthenticated, router, setShowAuthPrompt]);
+  }, [isMounted, isAuthenticated, place, isWorkspaceResource, router, setShowAuthPrompt]);
 
   if (!isMounted || !isAuthenticated) return null;
-  if (!place) return null;
+  if (!place || !isWorkspaceResource(place)) return null;
 
   return <PlaceForm initialPlace={place} />;
 }
+

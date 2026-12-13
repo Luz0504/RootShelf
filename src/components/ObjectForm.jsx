@@ -6,20 +6,31 @@ import { useRouter } from 'next/navigation';
 import { useRootShelf } from '../context/RootShelfContext';
 import { ArrowBackIcon, VectorPlusIcon, SearchIcon } from './Icons';
 import { ImagePickerBox } from './ImagePickerBox';
+import { DeleteConfirmModal } from './DeleteConfirmModal';
 
 export function ObjectForm({ initialObject = null }) {
   const router = useRouter();
   const {
+    currentUser,
     folders,
     objects,
     saveObjects,
+    deleteObject,
+    isRecordOwner,
+    isDummyRecord,
+    canDeleteRecord,
+    getLinkedStories,
+    profileError,
     stories,
-    places,
+    workspacePlaces,
     checkResourceLimit,
     openPlanLimitModal,
     allPlanLimits,
   } = useRootShelf();
 
+  const isReadOnlyDummy = Boolean(
+    initialObject && !isRecordOwner(initialObject) && isDummyRecord(initialObject)
+  );
   const objectLimit = checkResourceLimit('objects');
   const premiumObjectLimit = allPlanLimits?.premium?.objects;
   const objectFolders = folders.filter((f) => f.type === 'objects');
@@ -37,20 +48,103 @@ export function ObjectForm({ initialObject = null }) {
   const [showStorySearch, setShowStorySearch] = useState(false);
   const [isAddingLocationText, setIsAddingLocationText] = useState(false);
   const [isAddingAppearsInText, setIsAddingAppearsInText] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+
+  const canDelete = Boolean(initialObject && canDeleteRecord(initialObject));
+
+  const handleDelete = async () => {
+    if (!initialObject || !canDelete || isDeleting || isSubmitting) return;
+    setSaveError(null);
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const res = await deleteObject(initialObject.id);
+      if (!res?.success) {
+        const msg = res?.error || 'No se pudo eliminar el objeto.';
+        setDeleteError(msg);
+        setSaveError(msg);
+        return;
+      }
+      setConfirmDelete(false);
+      router.push('/objects');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDuplicateToOwn = async () => {
+    if (!initialObject || isSubmitting || isDeleting) return;
+    setSaveError(null);
+
+    const check = checkResourceLimit('objects');
+    if (!check.canCreate) {
+      if (check.reason === 'limit_reached') {
+        openPlanLimitModal('objects');
+      } else {
+        setSaveError(
+          check.isLoading
+            ? 'Verificando el estado de tu plan. Intentá de nuevo en un instante.'
+            : 'Debés iniciar sesión con un perfil válido para crear objetos.'
+        );
+      }
+      return;
+    }
+
+    const copiedObj = {
+      ...initialObject,
+      id: `obj-${Date.now()}`,
+      authorId: currentUser?.id || '',
+      mockId: '',
+      isDummy: false,
+      storyId: '',
+    };
+
+    setIsSubmitting(true);
+    try {
+      const res = await saveObjects([...objects, copiedObj]);
+      if (!res?.success) {
+        if (!res?.limitReached) {
+          setSaveError(res?.error || 'No se pudo crear la copia del objeto.');
+        }
+        return;
+      }
+      if (res.createdId) {
+        router.push(`/objects/${res.createdId}/edit`);
+      } else {
+        router.push('/objects');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (isReadOnlyDummy || !name.trim() || isSubmitting || isDeleting) return;
+    setSaveError(null);
 
     if (!initialObject) {
       const check = checkResourceLimit('objects');
       if (!check.canCreate) {
-        openPlanLimitModal('objects');
+        if (check.reason === 'limit_reached') {
+          openPlanLimitModal('objects');
+        } else {
+          setSaveError(
+            check.isLoading
+              ? 'Verificando el estado de tu plan. Intentá de nuevo en un instante.'
+              : 'Debés iniciar sesión con un perfil válido para crear objetos.'
+          );
+        }
         return;
       }
     }
 
     const savedObj = {
+      ...(initialObject || {}),
       id: initialObject?.id || `obj-${Date.now()}`,
       name: name.trim(),
       description: description.trim(),
@@ -60,17 +154,23 @@ export function ObjectForm({ initialObject = null }) {
       folderId,
     };
 
-    if (initialObject) {
-      const updated = objects.map((o) =>
-        o.id === initialObject.id ? savedObj : o
-      );
-      await saveObjects(updated);
-    } else {
-      const res = await saveObjects([...objects, savedObj]);
-      if (res && res.limitReached) return;
-    }
+    setIsSubmitting(true);
+    try {
+      const res = initialObject
+        ? await saveObjects(objects.map((o) => (o.id === initialObject.id ? savedObj : o)))
+        : await saveObjects([...objects, savedObj]);
 
-    router.push('/objects');
+      if (!res?.success) {
+        if (!res?.limitReached) {
+          setSaveError(res?.error || 'No se pudo guardar el objeto en la base de datos.');
+        }
+        return;
+      }
+
+      router.push('/objects');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBack = () => {
@@ -93,8 +193,33 @@ export function ObjectForm({ initialObject = null }) {
       </button>
 
       <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-        {initialObject ? 'Editar objeto' : 'Objeto nuevo'}
+        {isReadOnlyDummy
+          ? 'Objeto de ejemplo'
+          : initialObject
+          ? 'Editar objeto'
+          : 'Objeto nuevo'}
       </h1>
+
+      {isReadOnlyDummy && (
+        <div className="bg-[#F9B233]/15 border-l-4 border-[#F9B233] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h4 className="text-sm font-bold text-gray-900">
+              Elemento de ejemplo compartido
+            </h4>
+            <p className="text-xs text-gray-700 leading-relaxed">
+              Este objeto forma parte de los ejemplos de RootShelf y se encuentra en modo lectura para conservar su autoría original. Podés crear una copia editable en tu colección.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={handleDuplicateToOwn}
+            className="px-4 py-2 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-auto"
+          >
+            {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
+          </button>
+        </div>
+      )}
 
       {!initialObject && !objectLimit.isLoading && !objectLimit.hasError && objectLimit.isAtLimit && (
         <div className="bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
@@ -124,9 +249,15 @@ export function ObjectForm({ initialObject = null }) {
         </div>
       )}
 
+      {(saveError || profileError) && (
+        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+          {saveError || profileError}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: 7 cols */}
-        <div className="lg:col-span-7 space-y-5">
+        <fieldset disabled={isReadOnlyDummy} className="lg:col-span-7 space-y-5 disabled:opacity-85">
           <div className="space-y-1.5">
             <label className="block text-sm font-semibold text-gray-800">
               Nombre
@@ -178,25 +309,27 @@ export function ObjectForm({ initialObject = null }) {
             <label className="block text-sm font-semibold text-gray-800">
               Ubicación
             </label>
-            <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => setIsAddingLocationText(!isAddingLocationText)}
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
-              >
-                <VectorPlusIcon className="w-4 h-4 text-white" />
-                <span>Agregar Nuevo</span>
-              </button>
+            {!isReadOnlyDummy && (
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsAddingLocationText(!isAddingLocationText)}
+                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                >
+                  <VectorPlusIcon className="w-4 h-4 text-white" />
+                  <span>Agregar Nuevo</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setShowLocationSearch(true)}
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
-              >
-                <SearchIcon className="w-4 h-4 text-white" />
-                <span>Buscar en Lugares</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLocationSearch(true)}
+                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                >
+                  <SearchIcon className="w-4 h-4 text-white" />
+                  <span>Buscar en Lugares</span>
+                </button>
+              </div>
+            )}
 
             {(isAddingLocationText || location) && (
               <div className="pt-2">
@@ -216,25 +349,27 @@ export function ObjectForm({ initialObject = null }) {
             <label className="block text-sm font-semibold text-gray-800">
               Aparece en
             </label>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => setIsAddingAppearsInText(!isAddingAppearsInText)}
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
-              >
-                <VectorPlusIcon className="w-4 h-4 text-white" />
-                <span>Agregar Nuevo</span>
-              </button>
+            {!isReadOnlyDummy && (
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsAddingAppearsInText(!isAddingAppearsInText)}
+                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
+                >
+                  <VectorPlusIcon className="w-4 h-4 text-white" />
+                  <span>Agregar Nuevo</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setShowStorySearch(true)}
-                className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
-              >
-                <SearchIcon className="w-4 h-4 text-white" />
-                <span>Buscar en Historias</span>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setShowStorySearch(true)}
+                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer border border-gray-400"
+                >
+                  <SearchIcon className="w-4 h-4 text-white" />
+                  <span>Buscar en Historias</span>
+                </button>
+              </div>
+            )}
 
             {(isAddingAppearsInText || appearsIn) && (
               <div className="pt-2">
@@ -248,7 +383,7 @@ export function ObjectForm({ initialObject = null }) {
               </div>
             )}
           </div>
-        </div>
+        </fieldset>
 
         {/* Right Column: 5 cols */}
         <div className="lg:col-span-5 space-y-6">
@@ -260,23 +395,63 @@ export function ObjectForm({ initialObject = null }) {
               imageUrl={imageUrl}
               onChange={(url) => setImageUrl(url)}
               label="Foto del Objeto"
+              readOnly={isReadOnlyDummy}
             />
           </div>
 
-          <div className="pt-4">
-            <button
-              type="submit"
-              disabled={!initialObject && (objectLimit.isAtLimit || objectLimit.isLoading)}
-              className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              {initialObject
-                ? 'Guardar Cambios'
-                : objectLimit.isLoading
-                ? 'Verificando plan...'
-                : objectLimit.isAtLimit
-                ? 'Límite de Objetos Alcanzado'
-                : 'Guardar Objeto'}
-            </button>
+          <div className="pt-4 space-y-2">
+            {isReadOnlyDummy ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleDuplicateToOwn}
+                  className="w-full py-3 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
+                </button>
+                <Link
+                  href="/objects"
+                  className="block w-full py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold text-xs uppercase tracking-wider text-center transition-colors"
+                >
+                  Volver a Objetos
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || isDeleting || (!initialObject && (objectLimit.isAtLimit || objectLimit.isLoading))}
+                  className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {isSubmitting
+                    ? 'Guardando...'
+                    : initialObject
+                    ? 'Guardar Cambios'
+                    : objectLimit.isLoading
+                    ? 'Verificando plan...'
+                    : objectLimit.isAtLimit
+                    ? 'Límite de Objetos Alcanzado'
+                    : 'Guardar Objeto'}
+                </button>
+
+                {initialObject && canDelete && (
+                  <div className="pt-2 border-t border-gray-200">
+                    <button
+                      type="button"
+                      disabled={isSubmitting || isDeleting}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setConfirmDelete(true);
+                      }}
+                      className="w-full py-2.5 bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Eliminar objeto
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </form>
@@ -296,7 +471,7 @@ export function ObjectForm({ initialObject = null }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
-              {places.map((p) => (
+              {workspacePlaces.map((p) => (
                 <div
                   key={p.id}
                   onClick={() => {
@@ -305,7 +480,14 @@ export function ObjectForm({ initialObject = null }) {
                   }}
                   className="p-3 border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
                 >
-                  <span className="font-bold text-sm text-gray-900">{p.name}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-sm text-gray-900">{p.name}</span>
+                    {isDummyRecord(p) && (
+                      <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                        Ejemplo
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs text-[#134038] font-bold">+ Seleccionar</span>
                 </div>
               ))}
@@ -346,6 +528,21 @@ export function ObjectForm({ initialObject = null }) {
           </div>
         </div>
       )}
+      <DeleteConfirmModal
+        isOpen={confirmDelete}
+        resourceType="objeto"
+        resourceName={initialObject?.name || name}
+        linkedStories={initialObject ? getLinkedStories('object', initialObject) : []}
+        isDeleting={isDeleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onCancel={() => {
+          if (!isDeleting) {
+            setConfirmDelete(false);
+            setDeleteError(null);
+          }
+        }}
+      />
     </div>
   );
 }

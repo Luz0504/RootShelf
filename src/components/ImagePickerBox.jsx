@@ -5,20 +5,23 @@ export function ImagePickerBox({
   imageUrl = '',
   onChange,
   label = 'Imagen',
+  readOnly = false,
 }) {
   const fileInputRef = useRef(null);
 
   const handleBoxClick = () => {
+    if (readOnly) return;
     fileInputRef.current?.click();
   };
 
   const handleFileChange = (e) => {
+    if (readOnly) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
+      if (typeof reader.result === 'string' && onChange) {
         onChange(reader.result);
       }
     };
@@ -27,17 +30,21 @@ export function ImagePickerBox({
 
   return (
     <div className="w-full max-w-sm flex flex-col items-center">
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleFileChange}
-        className="hidden"
-      />
+      {!readOnly && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+      )}
       <div
         onClick={handleBoxClick}
-        className="w-full aspect-[3/4] bg-[#9E9E9E] hover:bg-[#8f8f8f] transition-colors border-2 border-gray-400 flex flex-col items-center justify-center cursor-pointer overflow-hidden relative group"
-        title={`Hacer clic para seleccionar ${label.toLowerCase()} desde tu computadora`}
+        className={`w-full aspect-[3/4] bg-[#9E9E9E] border-2 border-gray-400 flex flex-col items-center justify-center overflow-hidden relative ${
+          readOnly ? 'cursor-default' : 'hover:bg-[#8f8f8f] transition-colors cursor-pointer group'
+        }`}
+        title={readOnly ? label : `Hacer clic para seleccionar ${label.toLowerCase()} desde tu computadora`}
       >
         {imageUrl ? (
           <>
@@ -46,18 +53,22 @@ export function ImagePickerBox({
               alt={label}
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-4 text-center">
-              <VectorPlusIcon className="w-12 h-12 text-white" />
-              <span className="text-xs font-semibold text-white uppercase tracking-wider">
-                Cambiar imagen
-              </span>
-            </div>
+            {!readOnly && (
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-4 text-center">
+                <VectorPlusIcon className="w-12 h-12 text-white" />
+                <span className="text-xs font-semibold text-white uppercase tracking-wider">
+                  Cambiar imagen
+                </span>
+              </div>
+            )}
           </>
         ) : (
           <div className="flex flex-col items-center gap-3 p-6 text-center">
-            <VectorPlusIcon className="w-20 h-20 text-white group-hover:scale-105 transition-transform" />
+            {!readOnly && (
+              <VectorPlusIcon className="w-20 h-20 text-white group-hover:scale-105 transition-transform" />
+            )}
             <span className="text-xs font-semibold text-white uppercase tracking-wider">
-              {label}
+              {readOnly ? 'Sin imagen' : label}
             </span>
           </div>
         )}

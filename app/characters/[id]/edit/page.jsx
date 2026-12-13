@@ -10,18 +10,31 @@ export default function CharacterEditPage() {
   const router = useRouter();
   const charId = params?.id;
 
-  const { characters, isAuthenticated, isMounted, setShowAuthPrompt } = useRootShelf();
-  const character = characters.find((c) => c.id === charId);
+  const {
+    workspaceCharacters,
+    isAuthenticated,
+    isMounted,
+    isWorkspaceResource,
+    setShowAuthPrompt,
+  } = useRootShelf();
+  const character = workspaceCharacters.find((c) => String(c.id) === String(charId));
 
   useEffect(() => {
-    if (isMounted && !isAuthenticated) {
-      setShowAuthPrompt(true);
-      router.push('/');
+    if (isMounted) {
+      if (!isAuthenticated) {
+        setShowAuthPrompt(true);
+        router.push('/');
+        return;
+      }
+      if (character && !isWorkspaceResource(character)) {
+        router.push('/characters');
+      }
     }
-  }, [isMounted, isAuthenticated, router, setShowAuthPrompt]);
+  }, [isMounted, isAuthenticated, character, isWorkspaceResource, router, setShowAuthPrompt]);
 
   if (!isMounted || !isAuthenticated) return null;
-  if (!character) return null;
+  if (!character || !isWorkspaceResource(character)) return null;
 
   return <CharacterForm initialCharacter={character} />;
 }
+

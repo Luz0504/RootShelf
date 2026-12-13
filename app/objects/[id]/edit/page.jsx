@@ -10,18 +10,31 @@ export default function ObjectEditPage() {
   const router = useRouter();
   const objId = params?.id;
 
-  const { objects, isAuthenticated, isMounted, setShowAuthPrompt } = useRootShelf();
-  const obj = objects.find((o) => o.id === objId);
+  const {
+    workspaceObjects,
+    isAuthenticated,
+    isMounted,
+    isWorkspaceResource,
+    setShowAuthPrompt,
+  } = useRootShelf();
+  const obj = workspaceObjects.find((o) => String(o.id) === String(objId));
 
   useEffect(() => {
-    if (isMounted && !isAuthenticated) {
-      setShowAuthPrompt(true);
-      router.push('/');
+    if (isMounted) {
+      if (!isAuthenticated) {
+        setShowAuthPrompt(true);
+        router.push('/');
+        return;
+      }
+      if (obj && !isWorkspaceResource(obj)) {
+        router.push('/objects');
+      }
     }
-  }, [isMounted, isAuthenticated, router, setShowAuthPrompt]);
+  }, [isMounted, isAuthenticated, obj, isWorkspaceResource, router, setShowAuthPrompt]);
 
   if (!isMounted || !isAuthenticated) return null;
-  if (!obj) return null;
+  if (!obj || !isWorkspaceResource(obj)) return null;
 
   return <ObjectForm initialObject={obj} />;
 }
+

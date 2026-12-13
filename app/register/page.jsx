@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useRootShelf } from '../../src/context/RootShelfContext';
 import { ArrowBackIcon } from '../../src/components/Icons';
+import { Eye, EyeOff } from 'lucide-react';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 const MONTHS = [
@@ -46,6 +47,7 @@ function RegisterContent() {
   // Login fields
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Register Step 1 fields (MacBook Pro 16_ - 16.png)
   const [firstName, setFirstName] = useState('');
@@ -58,6 +60,7 @@ function RegisterContent() {
   // Register Step 2 fields (MacBook Pro 16_ - 17.png)
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   const clearErrors = () => {
     setFormError(null);
@@ -301,14 +304,29 @@ function RegisterContent() {
                   <label className="block text-base font-normal text-gray-900">
                     Contraseña
                   </label>
-                  <input
-                    type="password"
-                    required
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Tu contraseña..."
-                    className="w-full h-10 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Tu contraseña..."
+                      className="w-full h-10 pl-3 pr-10 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((prev) => !prev)}
+                      aria-label={showLoginPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                      title={showLoginPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                      className="absolute right-0 top-0 h-10 w-10 flex items-center justify-center text-gray-800 hover:text-[#134038] transition-colors cursor-pointer"
+                    >
+                      {showLoginPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                   <div className="text-right pt-1">
                     <button
                       type="button"
@@ -520,13 +538,28 @@ function RegisterContent() {
                     <label className="block text-base font-normal text-gray-900">
                       Contraseña
                     </label>
-                    <input
-                      type="password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full h-9 px-3 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showRegisterPassword ? 'text' : 'password'}
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="w-full h-9 pl-3 pr-10 bg-[#A6A6A6] text-gray-900 focus:bg-white focus:outline-none border border-transparent focus:border-[#134038]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegisterPassword((prev) => !prev)}
+                        aria-label={showRegisterPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        title={showRegisterPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        className="absolute right-0 top-0 h-9 w-10 flex items-center justify-center text-gray-800 hover:text-[#134038] transition-colors cursor-pointer"
+                      >
+                        {showRegisterPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between pt-3">

@@ -34,6 +34,8 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
   const [isDirty, setIsDirty] = useState(false);
   const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
   // Initialize chapter data
   useEffect(() => {
@@ -63,7 +65,10 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
 
   // Handle Save
   const handleSave = useCallback(async () => {
-    if (!story) return;
+    if (!story || isSaving || saveSuccess) return;
+    setSaveError(null);
+    setIsSaving(true);
+
     const finalTitle = title.trim() || (mode === 'create' ? `Capítulo ${(story.chapters?.length || 0) + 1}` : 'Capítulo sin título');
     const existingChapters = story.chapters || [];
 
@@ -101,17 +106,26 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
       chapters: updatedChapters,
     };
 
-    const updatedStories = stories.map((s) => (s.id === story.id ? updatedStory : s));
-    await saveStories(updatedStories);
+    try {
+      const updatedStories = stories.map((s) => (s.id === story.id ? updatedStory : s));
+      const res = await saveStories(updatedStories);
 
-    setIsDirty(false);
-    setSaveSuccess(true);
+      if (!res?.success) {
+        setSaveError(res?.error || 'No se pudo guardar el capítulo en la base de datos.');
+        return;
+      }
 
-    setTimeout(() => {
-      setSaveSuccess(false);
-      router.push(`/reader/${story.id}`);
-    }, 600);
-  }, [title, mode, story, chapterId, content, stories, saveStories, router]);
+      setIsDirty(false);
+      setSaveSuccess(true);
+
+      setTimeout(() => {
+        setSaveSuccess(false);
+        router.push(`/reader/${story.id}`);
+      }, 600);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [title, mode, story, chapterId, content, stories, saveStories, router, isSaving, saveSuccess]);
 
   // Keyboard shortcut: Ctrl+S / Cmd+S to save
   useEffect(() => {
@@ -281,12 +295,12 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={saveSuccess}
-                className={`px-3.5 sm:px-5 py-1.5 sm:py-2 text-white text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] min-h-[38px] flex items-center justify-center ${
+                disabled={isSaving || saveSuccess}
+                className={`px-3.5 sm:px-5 py-1.5 sm:py-2 text-white text-xs font-bold uppercase tracking-wider active:scale-[0.98] transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F9B233] min-h-[38px] flex items-center justify-center disabled:opacity-60 ${
                   saveSuccess ? 'bg-[#134038]' : 'bg-[#A3195B] hover:bg-[#8e154f]'
                 }`}
               >
-                {saveSuccess ? '✓ Guardado' : 'Guardar'}
+                {saveSuccess ? '✓ Guardado' : isSaving ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
           </div>
@@ -308,6 +322,12 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
             Tiempo est. de lectura: ~{stats.readTimeMinutes} min
           </span>
         </div>
+
+        {saveError && (
+          <div className="bg-red-50 border-l-4 border-red-600 p-3 text-xs sm:text-sm text-red-800 font-medium">
+            {saveError}
+          </div>
+        )}
 
         {/* Chapter Title Input */}
         <div className="bg-white border border-gray-300 p-3 sm:p-5 md:p-6 shadow-xs space-y-1">
@@ -369,9 +389,10 @@ export function ChapterEditor({ storyId, chapterId = null, mode = 'create' }) {
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs"
+              disabled={isSaving || saveSuccess}
+              className="px-4 py-2 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-60 active:scale-[0.98] text-white text-xs font-bold uppercase tracking-wider transition-all duration-150 cursor-pointer shadow-xs"
             >
-              Guardar Capítulo
+              {isSaving ? 'Guardando...' : 'Guardar Capítulo'}
             </button>
           </div>
         </div>

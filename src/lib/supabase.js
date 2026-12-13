@@ -32,12 +32,49 @@ export const supabase = isSupabaseConfigured()
     })
   : null;
 
+export const DUMMY_AUTHOR_ID = 'dc74210e-798b-4766-9110-30cde75a0590';
+
 /**
  * Helper to check if a string is a standard UUID.
  */
 export const isUUID = (str) =>
   typeof str === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
+
+/**
+ * Identifies shared dummy/example records without relying on mutable display fields.
+ */
+export const isDummyRecord = (record) => {
+  if (!record) return false;
+  if (record.isDummy) return true;
+  const authorId = record.authorId || record.author_id || '';
+  if (authorId && String(authorId) === DUMMY_AUTHOR_ID) return true;
+  if (record.mockId) return true;
+  const idStr = String(record.id || '');
+  if (!authorId && /^(c|p|o)-\d+$/i.test(idStr)) return true;
+  return false;
+};
+
+/**
+ * Distinguishes shared/global dummy records (not deletable by normal users)
+ * from dummy-derived records owned by the active user.
+ */
+export const isSharedDummyRecord = (record, activeUserId = null) => {
+  if (!record) return false;
+  const authorId = String(record.authorId || record.author_id || '');
+  if (authorId === DUMMY_AUTHOR_ID) {
+    return !activeUserId || String(activeUserId) !== DUMMY_AUTHOR_ID;
+  }
+  if (
+    !authorId &&
+    (record.isDummy ||
+      record.mockId ||
+      /^(c|p|o)-\d+$/i.test(String(record.id || '')))
+  ) {
+    return true;
+  }
+  return false;
+};
 
 /**
  * Safe JSON parser helper.
@@ -253,8 +290,8 @@ export function formatChapter(ch, index = 0) {
     number: num,
     title: ch.title || `Capítulo ${num}`,
     content: ch.content || '',
-    createdAt: ch.created_at || null,
-    updatedAt: ch.updated_at || null,
+    createdAt: ch.created_at || ch.createdAt || null,
+    updatedAt: ch.updated_at || ch.updatedAt || null,
   };
 }
 
@@ -306,10 +343,15 @@ export function formatCharacter(char) {
     char.lastName ||
     (nameParts.length > 1 ? nameParts.slice(1).join(' ') : '');
 
+  const authorId = String(char.author_id || char.authorId || char.user_id || '');
+  const mockId = extra.mockId || char.mockId || '';
+
   return {
     id: String(char.id),
-    authorId: String(char.author_id || char.authorId || char.user_id || ''),
+    authorId,
     storyId: char.story_id ? String(char.story_id) : '',
+    mockId,
+    isDummy: Boolean(mockId || authorId === DUMMY_AUTHOR_ID),
     firstName,
     lastName,
     age: extra.age !== undefined ? String(extra.age) : char.age ? String(char.age) : '',
@@ -387,18 +429,27 @@ export function formatPlace(place) {
     parsedType && typeof parsedType === 'object' && parsedType.location !== undefined
       ? parsedType.location
       : place.place_type || place.location || '';
-  const folderId =
+  const rawFolderId =
     parsedType && typeof parsedType === 'object' && parsedType.folderId
       ? parsedType.folderId
-      : place.folder_id || place.folderId || 'fp-1';
+      : place.folder_id || place.folderId || 'f-3';
+  const folderId = rawFolderId === 'fp-1' ? 'f-3' : rawFolderId === 'fp-2' ? 'f-4' : rawFolderId;
+  const authorId = String(place.author_id || place.authorId || place.user_id || '');
+  const mockId = (parsedType && typeof parsedType === 'object' && parsedType.mockId) || place.mockId || '';
 
   return {
     id: String(place.id),
-    authorId: String(place.author_id || place.authorId || place.user_id || ''),
+    authorId,
     storyId: place.story_id ? String(place.story_id) : '',
+    mockId,
+    isDummy: Boolean(mockId || authorId === DUMMY_AUTHOR_ID),
     name: place.name || 'Lugar sin nombre',
     location,
     description: place.description || '',
+    appearsIn:
+      (parsedType && typeof parsedType === 'object' && parsedType.appearsIn) ||
+      place.appearsIn ||
+      '',
     folderId,
     imageUrl: place.image_url || place.imageUrl || '',
     createdAt: place.created_at || null,
@@ -414,7 +465,8 @@ export function toDbPlace(place, authorId) {
 
   const extraType = {
     location: place.location || '',
-    folderId: place.folderId || 'fp-1',
+    appearsIn: place.appearsIn || '',
+    folderId: place.folderId || 'f-3',
   };
 
   const payload = {
@@ -451,19 +503,28 @@ export function formatObject(obj) {
     parsedProps && typeof parsedProps === 'object' && parsedProps.location !== undefined
       ? parsedProps.location
       : obj.location || '';
-  const folderId =
+  const rawFolderId =
     parsedProps && typeof parsedProps === 'object' && parsedProps.folderId
       ? parsedProps.folderId
-      : obj.folder_id || obj.folderId || 'fo-1';
+      : obj.folder_id || obj.folderId || 'f-5';
+  const folderId = rawFolderId === 'fo-1' ? 'f-5' : rawFolderId === 'fo-2' ? 'f-6' : rawFolderId;
+  const authorId = String(obj.author_id || obj.authorId || obj.user_id || '');
+  const mockId = (parsedProps && typeof parsedProps === 'object' && parsedProps.mockId) || obj.mockId || '';
 
   return {
     id: String(obj.id),
-    authorId: String(obj.author_id || obj.authorId || obj.user_id || ''),
+    authorId,
     storyId: obj.story_id ? String(obj.story_id) : '',
+    mockId,
+    isDummy: Boolean(mockId || authorId === DUMMY_AUTHOR_ID),
     name: obj.name || 'Objeto sin nombre',
     category: obj.category || 'General',
     location,
     description: obj.description || '',
+    appearsIn:
+      (parsedProps && typeof parsedProps === 'object' && parsedProps.appearsIn) ||
+      obj.appearsIn ||
+      '',
     folderId,
     imageUrl: obj.image_url || obj.imageUrl || '',
     createdAt: obj.created_at || null,
@@ -479,7 +540,8 @@ export function toDbObject(obj, authorId) {
 
   const extraProps = {
     location: obj.location || '',
-    folderId: obj.folderId || 'fo-1',
+    appearsIn: obj.appearsIn || '',
+    folderId: obj.folderId || 'f-5',
   };
 
   const payload = {

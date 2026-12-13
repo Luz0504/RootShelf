@@ -6,18 +6,30 @@ import { useRouter } from 'next/navigation';
 import { useRootShelf } from '../context/RootShelfContext';
 import { ArrowBackIcon, VectorPlusIcon, SearchIcon } from './Icons';
 import { ImagePickerBox } from './ImagePickerBox';
+import { DeleteConfirmModal } from './DeleteConfirmModal';
 
 export function CharacterForm({ initialCharacter = null }) {
   const router = useRouter();
   const {
+    currentUser,
     folders,
     characters,
+    workspaceCharacters,
     saveCharacters,
+    deleteCharacter,
+    isRecordOwner,
+    isDummyRecord,
+    canDeleteRecord,
+    getLinkedStories,
+    profileError,
     checkResourceLimit,
     openPlanLimitModal,
     allPlanLimits,
   } = useRootShelf();
 
+  const isReadOnlyDummy = Boolean(
+    initialCharacter && !isRecordOwner(initialCharacter) && isDummyRecord(initialCharacter)
+  );
   const characterLimit = checkResourceLimit('characters');
   const premiumCharLimit = allPlanLimits?.premium?.characters;
   const characterFolders = folders.filter((f) => f.type === 'characters');
@@ -45,20 +57,103 @@ export function CharacterForm({ initialCharacter = null }) {
 
   const [showParentSearch, setShowParentSearch] = useState(false);
   const [isAddingParentText, setIsAddingParentText] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+  const [saveError, setSaveError] = useState(null);
+
+  const canDelete = Boolean(initialCharacter && canDeleteRecord(initialCharacter));
+
+  const handleDelete = async () => {
+    if (!initialCharacter || !canDelete || isDeleting || isSubmitting) return;
+    setSaveError(null);
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      const res = await deleteCharacter(initialCharacter.id);
+      if (!res?.success) {
+        const msg = res?.error || 'No se pudo eliminar el personaje.';
+        setDeleteError(msg);
+        setSaveError(msg);
+        return;
+      }
+      setConfirmDelete(false);
+      router.push('/characters');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDuplicateToOwn = async () => {
+    if (!initialCharacter || isSubmitting || isDeleting) return;
+    setSaveError(null);
+
+    const check = checkResourceLimit('characters');
+    if (!check.canCreate) {
+      if (check.reason === 'limit_reached') {
+        openPlanLimitModal('characters');
+      } else {
+        setSaveError(
+          check.isLoading
+            ? 'Verificando el estado de tu plan. Intentá de nuevo en un instante.'
+            : 'Debés iniciar sesión con un perfil válido para crear personajes.'
+        );
+      }
+      return;
+    }
+
+    const copiedChar = {
+      ...initialCharacter,
+      id: `char-${Date.now()}`,
+      authorId: currentUser?.id || '',
+      mockId: '',
+      isDummy: false,
+      storyId: '',
+    };
+
+    setIsSubmitting(true);
+    try {
+      const res = await saveCharacters([...characters, copiedChar]);
+      if (!res?.success) {
+        if (!res?.limitReached) {
+          setSaveError(res?.error || 'No se pudo crear la copia del personaje.');
+        }
+        return;
+      }
+      if (res.createdId) {
+        router.push(`/characters/${res.createdId}/edit`);
+      } else {
+        router.push('/characters');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!firstName.trim()) return;
+    if (isReadOnlyDummy || !firstName.trim() || isSubmitting || isDeleting) return;
+    setSaveError(null);
 
     if (!initialCharacter) {
       const check = checkResourceLimit('characters');
       if (!check.canCreate) {
-        openPlanLimitModal('characters');
+        if (check.reason === 'limit_reached') {
+          openPlanLimitModal('characters');
+        } else {
+          setSaveError(
+            check.isLoading
+              ? 'Verificando el estado de tu plan. Intentá de nuevo en un instante.'
+              : 'Debés iniciar sesión con un perfil válido para crear personajes.'
+          );
+        }
         return;
       }
     }
 
     const savedChar = {
+      ...(initialCharacter || {}),
       id: initialCharacter?.id || `char-${Date.now()}`,
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -77,17 +172,25 @@ export function CharacterForm({ initialCharacter = null }) {
       imageUrl,
     };
 
-    if (initialCharacter) {
-      const updated = characters.map((c) =>
-        c.id === initialCharacter.id ? savedChar : c
-      );
-      await saveCharacters(updated);
-    } else {
-      const res = await saveCharacters([...characters, savedChar]);
-      if (res && res.limitReached) return;
-    }
+    setIsSubmitting(true);
+    try {
+      const res = initialCharacter
+        ? await saveCharacters(
+            characters.map((c) => (c.id === initialCharacter.id ? savedChar : c))
+          )
+        : await saveCharacters([...characters, savedChar]);
 
-    router.push('/characters');
+      if (!res?.success) {
+        if (!res?.limitReached) {
+          setSaveError(res?.error || 'No se pudo guardar el personaje en la base de datos.');
+        }
+        return;
+      }
+
+      router.push('/characters');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBack = () => {
@@ -110,8 +213,33 @@ export function CharacterForm({ initialCharacter = null }) {
       </button>
 
       <h1 className="text-3xl md:text-4xl font-bold text-gray-900 tracking-tight">
-        {initialCharacter ? 'Editar personaje' : 'Personaje nuevo'}
+        {isReadOnlyDummy
+          ? 'Personaje de ejemplo'
+          : initialCharacter
+          ? 'Editar personaje'
+          : 'Personaje nuevo'}
       </h1>
+
+      {isReadOnlyDummy && (
+        <div className="bg-[#F9B233]/15 border-l-4 border-[#F9B233] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h4 className="text-sm font-bold text-gray-900">
+              Elemento de ejemplo compartido
+            </h4>
+            <p className="text-xs text-gray-700 leading-relaxed">
+              Este personaje forma parte de los ejemplos de RootShelf y se encuentra en modo lectura para conservar su autoría original. Podés vincularlo a tus historias o crear una copia editable en tu colección.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={handleDuplicateToOwn}
+            className="px-4 py-2 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white text-xs font-bold uppercase tracking-wider shrink-0 cursor-pointer self-start sm:self-auto"
+          >
+            {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
+          </button>
+        </div>
+      )}
 
       {!initialCharacter && !characterLimit.isLoading && !characterLimit.hasError && characterLimit.isAtLimit && (
         <div className="bg-amber-50 border-l-4 border-[#A3195B] p-4 space-y-2">
@@ -141,9 +269,15 @@ export function CharacterForm({ initialCharacter = null }) {
         </div>
       )}
 
+      {(saveError || profileError) && (
+        <div className="bg-red-50 border-l-4 border-red-600 p-4 text-sm text-red-800 font-medium">
+          {saveError || profileError}
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left column: 7 cols */}
-        <div className="lg:col-span-7 space-y-4">
+        <fieldset disabled={isReadOnlyDummy} className="lg:col-span-7 space-y-4 disabled:opacity-85">
           <div className="space-y-1.5">
             <label className="block text-sm font-semibold text-gray-800">
               Nombre
@@ -295,25 +429,27 @@ export function CharacterForm({ initialCharacter = null }) {
             </label>
             <div className="space-y-1.5">
               <span className="text-xs text-gray-600 block">Padres</span>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsAddingParentText(!isAddingParentText)}
-                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
-                >
-                  <VectorPlusIcon className="w-4 h-4 text-white" />
-                  <span>Agregar Nuevo</span>
-                </button>
+              {!isReadOnlyDummy && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingParentText(!isAddingParentText)}
+                    className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                  >
+                    <VectorPlusIcon className="w-4 h-4 text-white" />
+                    <span>Agregar Nuevo</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowParentSearch(true)}
-                  className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
-                >
-                  <SearchIcon className="w-4 h-4 text-white" />
-                  <span>Buscar en Personajes</span>
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowParentSearch(true)}
+                    className="h-10 px-4 bg-[#9E9E9E] hover:bg-[#8b8b8b] text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer border border-gray-400 w-full sm:w-auto"
+                  >
+                    <SearchIcon className="w-4 h-4 text-white" />
+                    <span>Buscar en Personajes</span>
+                  </button>
+                </div>
+              )}
 
               {(isAddingParentText || parents) && (
                 <div className="pt-2">
@@ -328,7 +464,7 @@ export function CharacterForm({ initialCharacter = null }) {
               )}
             </div>
           </div>
-        </div>
+        </fieldset>
 
         {/* Right column: 5 cols (Imagen + Botones) */}
         <div className="lg:col-span-5 space-y-6">
@@ -340,23 +476,63 @@ export function CharacterForm({ initialCharacter = null }) {
               imageUrl={imageUrl}
               onChange={(url) => setImageUrl(url)}
               label="Foto del Personaje"
+              readOnly={isReadOnlyDummy}
             />
           </div>
 
-          <div className="pt-4">
-            <button
-              type="submit"
-              disabled={!initialCharacter && (characterLimit.isAtLimit || characterLimit.isLoading)}
-              className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              {initialCharacter
-                ? 'Guardar Cambios'
-                : characterLimit.isLoading
-                ? 'Verificando plan...'
-                : characterLimit.isAtLimit
-                ? 'Límite de Personajes Alcanzado'
-                : 'Guardar Personaje'}
-            </button>
+          <div className="pt-4 space-y-2">
+            {isReadOnlyDummy ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleDuplicateToOwn}
+                  className="w-full py-3 bg-[#134038] hover:bg-[#0e2c26] disabled:opacity-50 text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {isSubmitting ? 'Creando copia...' : 'Crear copia editable'}
+                </button>
+                <Link
+                  href="/characters"
+                  className="block w-full py-2.5 bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 font-semibold text-xs uppercase tracking-wider text-center transition-colors"
+                >
+                  Volver a Personajes
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="submit"
+                  disabled={isSubmitting || isDeleting || (!initialCharacter && (characterLimit.isAtLimit || characterLimit.isLoading))}
+                  className="w-full py-3 bg-[#A3195B] hover:bg-[#8e154f] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {isSubmitting
+                    ? 'Guardando...'
+                    : initialCharacter
+                    ? 'Guardar Cambios'
+                    : characterLimit.isLoading
+                    ? 'Verificando plan...'
+                    : characterLimit.isAtLimit
+                    ? 'Límite de Personajes Alcanzado'
+                    : 'Guardar Personaje'}
+                </button>
+
+                {initialCharacter && canDelete && (
+                  <div className="pt-2 border-t border-gray-200">
+                    <button
+                      type="button"
+                      disabled={isSubmitting || isDeleting}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setConfirmDelete(true);
+                      }}
+                      className="w-full py-2.5 bg-white border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                    >
+                      Eliminar personaje
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </form>
@@ -376,29 +552,53 @@ export function CharacterForm({ initialCharacter = null }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-2">
-              {characters.map((c) => (
-                <div
-                  key={c.id}
-                  onClick={() => {
-                    const fullName = `${c.firstName} ${c.lastName}`.trim();
-                    setParents((prev) => (prev ? `${prev}, ${fullName}` : fullName));
-                    setShowParentSearch(false);
-                  }}
-                  className="p-3 border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
-                >
-                  <div>
-                    <h4 className="font-bold text-sm text-gray-900">
-                      {c.firstName} {c.lastName}
-                    </h4>
-                    <p className="text-xs text-gray-500">{c.roleInStory}</p>
+              {workspaceCharacters
+                .filter((c) => !initialCharacter || String(c.id) !== String(initialCharacter.id))
+                .map((c) => (
+                  <div
+                    key={c.id}
+                    onClick={() => {
+                      const fullName = `${c.firstName} ${c.lastName}`.trim();
+                      setParents((prev) => (prev ? `${prev}, ${fullName}` : fullName));
+                      setShowParentSearch(false);
+                    }}
+                    className="p-3 border border-gray-200 hover:bg-gray-50 cursor-pointer flex items-center justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="font-bold text-sm text-gray-900">
+                          {c.firstName} {c.lastName}
+                        </h4>
+                        {isDummyRecord(c) && (
+                          <span className="px-1.5 py-0.5 bg-[#F9B233] text-gray-950 text-[10px] font-bold uppercase">
+                            Ejemplo
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-gray-500">{c.roleInStory}</p>
+                    </div>
+                    <span className="text-xs text-[#134038] font-bold">+ Seleccionar</span>
                   </div>
-                  <span className="text-xs text-[#134038] font-bold">+ Seleccionar</span>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         </div>
       )}
+      <DeleteConfirmModal
+        isOpen={confirmDelete}
+        resourceType="personaje"
+        resourceName={`${initialCharacter?.firstName || firstName} ${initialCharacter?.lastName || lastName}`.trim()}
+        linkedStories={initialCharacter ? getLinkedStories('character', initialCharacter) : []}
+        isDeleting={isDeleting}
+        error={deleteError}
+        onConfirm={handleDelete}
+        onCancel={() => {
+          if (!isDeleting) {
+            setConfirmDelete(false);
+            setDeleteError(null);
+          }
+        }}
+      />
     </div>
   );
 }
