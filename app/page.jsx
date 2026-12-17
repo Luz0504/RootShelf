@@ -44,7 +44,7 @@ export default function HomePage() {
       )}
 
       {/* Big Hero Banner: Responsive height and padding */}
-      <div className="relative w-full min-h-[220px] sm:min-h-[250px] md:h-72 bg-[#9E9E9E] rounded-[10px] overflow-hidden flex flex-col justify-end p-4 sm:p-6 md:p-10 border border-gray-300">
+      <div className="relative w-full min-h-[220px] sm:min-h-[250px] md:h-72 bg-[#9E9E9E] bg-[url('/assets/aistudio/forest_5d581855.jpg')] bg-cover bg-center rounded-[10px] overflow-hidden flex flex-col justify-end p-4 sm:p-6 md:p-10 border border-gray-300">
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent z-0" />
         {/* Visual accent using brand colors */}
         <div className="absolute top-0 right-0 w-48 h-full bg-[#A3195B]/10 pointer-events-none" />
